@@ -2275,6 +2275,22 @@
     {
       "source": "Tools/Tests/Model3D/BaseColorPbr.ts",
       "path": "Test/Model3D/BaseColorPbr.ts"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-main-sessions.mjs",
+      "path": "Test/WebIDE/test-agent-main-sessions.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-main-plans.mjs",
+      "path": "Test/WebIDE/test-agent-main-plans.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-main-questionnaires.mjs",
+      "path": "Test/WebIDE/test-agent-main-questionnaires.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-main-conversation.mjs",
+      "path": "Test/WebIDE/test-agent-main-conversation.mjs"
     }
   ]
 }

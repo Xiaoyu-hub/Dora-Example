@@ -113,3 +113,15 @@ on resend. System IME acceptance remains a separate manual check.
 xmake test-suite --repo=/path/to/Dora-Example --suite=ui --case=test-ime-input
 xmake test-suite --repo=/path/to/Dora-Example --suite=web-ide --case=test-agent-input-browser
 ```
+
+### Independent main session live acceptance
+
+`xmake test-suite --suite=agent-main-sessions --repo=/path/to/Dora-Example`
+requires a caller-owned native Dora service on 127.0.0.1:8866 serving the engine
+checkout under test. These live HTTP/provider tests never launch or stop Dora;
+they create disposable project folders and isolated loopback LLM configurations,
+remove their LLM configurations, and retain project/session fixtures for restart
+inspection. Do not run them against another developer's service. The lifecycle
+case verifies the served asset root. A current native build and rebuilt Agent
+runtime Lua are required. Run individual cases with `--case=test-agent-main-sessions`,
+`test-agent-main-plans`, `test-agent-main-questionnaires`, or `test-agent-main-conversation`.
