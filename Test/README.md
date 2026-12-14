@@ -124,4 +124,9 @@ remove their LLM configurations, and retain project/session fixtures for restart
 inspection. Do not run them against another developer's service. The lifecycle
 case verifies the served asset root. A current native build and rebuilt Agent
 runtime Lua are required. Run individual cases with `--case=test-agent-main-sessions`,
-`test-agent-main-plans`, `test-agent-main-questionnaires`, or `test-agent-main-conversation`.
+`test-agent-main-plans`, `test-agent-main-questionnaires`, `test-agent-main-conversation`,
+or `test-agent-main-concurrency` (held provider requests prove overlapping tasks,
+independent queues/stops/children, and shared project file bytes).
+`test-agent-main-status` needs frontend dependencies but no running engine: it mounts
+the real AgentPanel and observes selected/background statuses, content isolation and
+authoritative recovery through its service boundary.
