@@ -193,3 +193,7 @@ and a new built-in continuation using the inherited context after source deletio
 All four are explicitly manual caller-owned acceptance cases; none starts Dora or
 uses a paid/external model. The persistence case is intentionally separate from the
 ordinary suite because its engine restart must be coordinated by the caller.
+
+### Agent workspace browser acceptance
+
+`test-agent-workspace` belongs to the explicit `agent-main-sessions` manual suite. It requires a caller-owned stable Dora service, installed Chrome (`DORA_PERF_CHROME` override), and the current frontend served at `http://127.0.0.1:3008` (`--url` override). Run with `xmake test-suite --suite=agent-main-sessions --case=test-agent-workspace --repo=<tests> -- --asset-root=<served-engine>/Assets --keep-profile`. The exact asset root is checked before fixtures are created. The test starts its own isolated Chrome profile/target and never attaches to a user browser or changes the working directory or provider defaults. Its deterministic loopback provider is created with a unique ID and removed in finally. It checks actual mode switching, grouped project selection, tree/file/back, same Monaco DOM and dirty content, conversation drafts, narrow file overlays, explicit message links and real background Agent writes. Browser shutdown is bounded; fixtures/profiles can be retained for evidence. No paid model is used.

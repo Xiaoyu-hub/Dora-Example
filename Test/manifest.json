@@ -2359,6 +2359,10 @@
     {
       "source": "Tools/dora-dora/scripts/test-agent-local-continuation.mjs",
       "path": "Test/WebIDE/test-agent-local-continuation.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-workspace.mjs",
+      "path": "Test/WebIDE/test-agent-workspace.mjs"
     }
   ]
 }
