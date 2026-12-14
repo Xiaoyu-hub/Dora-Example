@@ -14,7 +14,7 @@ export class BrowserClient{
 export async function openLocalBrowser(){
  const executable=process.env.DORA_TEST_CHROME??'C:/Program Files/Google/Chrome/Application/chrome.exe';if(!existsSync(executable))throw Error('Set DORA_TEST_CHROME to an installed Chrome executable');
  const profile=await mkdtemp(path.join(tmpdir(),'dora-local-cli-browser-'));
- const browser=spawn(executable,['--headless=new','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--no-first-run','--disable-default-apps','--disable-background-networking','--disable-component-update','--disable-sync','about:blank'],{stdio:'ignore',windowsHide:true});
+ const browser=spawn(executable,['--headless=new','--disable-gpu','--disable-extensions','--renderer-process-limit=1','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--no-first-run','--disable-default-apps','--disable-background-networking','--disable-component-update','--disable-sync','about:blank'],{stdio:'ignore',windowsHide:true});
  let client;
  const close=async()=>{if(client){try{await client.send('Browser.close');}catch{}client.socket.close();}if(browser.exitCode===null){await Promise.race([new Promise(r=>browser.once('exit',r)),delay(4000)]);if(browser.exitCode===null)browser.kill();}};
  try{
@@ -24,4 +24,5 @@ export async function openLocalBrowser(){
   return {client,profile,close,post:async(route,body)=>client.evaluate(`(async()=>{const r=await fetch(${JSON.stringify(route)},{method:'POST',headers:{'Content-Type':'application/json'},body:${JSON.stringify(JSON.stringify(body))},signal:AbortSignal.timeout(18000)});if(r.status!==200)throw Error('HTTP '+r.status);return r.json();})()`)};
  }catch(error){await close();throw error;}
 }
+
 

@@ -27,6 +27,7 @@ try{
   const replay=(await requests(p.nativeRoot)).find(r=>r.prompt.includes(prompt)&&r.resume===null);assert.ok(replay);assert.match(replay.prompt,/PAST_PREFIX_codex/,'missing retained model prefix must fall back to durable visible fork history');assert.doesNotMatch(replay.prompt,/FUTURE_ONLY|FUTURE_PRIVATE_MEMORY/);
   console.log('PASS missing-resume recovery retains copied visible history across bounded model-history retention gaps');
  }else{
+  if(!process.argv.includes('--concurrency-only')){
   for(const p of report.providers){
    assert.equal((await info(p.fork)).resumeId,p.resumeId,'destination provider identity persisted across full restart');
    assert.equal((await send(p.fork,'AFTER_ENGINE_RESTART_'+p.provider,p.config)).session.currentTaskStatus,'DONE');
@@ -36,6 +37,8 @@ try{
    if(p.provider==='codex'){assert.equal((await send(p.pendingFork,'FAIL_BEFORE_ID',p.config)).session.currentTaskStatus,'FAILED');assert.equal((await info(p.pendingFork)).resumeId,'');}
    assert.equal((await send(p.pendingFork,'FRESH_AFTER_RESTART_'+p.provider,p.config)).session.currentTaskStatus,'DONE');
    const fresh=(await requests(p.nativeRoot)).find(r=>r.prompt.includes('FRESH_AFTER_RESTART_'+p.provider));assert.equal(fresh.resume,null);assert.match(fresh.prompt,new RegExp('PAST_PREFIX_'+p.provider));assert.doesNotMatch(fresh.prompt,/FUTURE_ONLY|CONTINUE_FORK_|NORMAL_RESUME_|AFTER_ENGINE_RESTART_|FUTURE_PRIVATE_MEMORY/);
+  }
+  report.restarted=true;await writeFile(reportPath,JSON.stringify(report,null,2));
   }
   // Two same-project CLI mains run independently. Deletion waits for only the target.
   const p=report.providers[0];const a=(await post('/agent/session/create',{projectRoot:report.projectRoot,title:'Running CLI A',newSession:true})).session;const b=(await post('/agent/session/create',{projectRoot:report.projectRoot,title:'Running CLI B',newSession:true})).session;
@@ -53,7 +56,8 @@ try{
    report.concurrent={deleted:a.id,survived:b.id,independentFork:p.pendingFork};
   }finally{for(const s of [a,b])await post('/agent/session/delete',{sessionId:s.id},false).catch(()=>{});}
   const large=(await post('/agent/session/create',{projectRoot:report.projectRoot,title:'Oversize reference',newSession:true})).session;
-  try{const tooLarge=await send(large.id,'X'.repeat(16000),report.providers[0].config);assert.equal(tooLarge.session.currentTaskStatus,'FAILED');assert.match(JSON.stringify(tooLarge.steps),/command-line context limit.*earlier fork point/);assert.match(tooLarge.messages[0].content,/^X{16000}$/,'rejected transport preserves the original instruction');}finally{await post('/agent/session/delete',{sessionId:large.id});}
+  let largeFork;
+  try{const seed=await send(large.id,'X'.repeat(12000),report.providers[0].config);assert.equal(seed.session.currentTaskStatus,'DONE');largeFork=(await post('/agent/session/fork',{sessionId:large.id,messageId:seed.messages.find(m=>m.role==='assistant').id})).session.id;const tooLarge=await send(largeFork,'Y'.repeat(3000),report.providers[0].config);assert.equal(tooLarge.session.currentTaskStatus,'FAILED');assert.match(JSON.stringify(tooLarge.steps),/command-line context limit.*earlier fork point/);assert.match(tooLarge.messages.at(-1).content,/^Y{3000}$/,'rejected transport preserves the accepted instruction');}finally{if(largeFork)await post('/agent/session/delete',{sessionId:largeFork});await post('/agent/session/delete',{sessionId:large.id});}
   assert.equal(await readFile(path.join(report.projectRoot,'init.lua'),'utf8'),'-- shared current file\n');report.restarted=true;await writeFile(reportPath,JSON.stringify(report,null,2));console.log(JSON.stringify(report.concurrent));console.log('PASS independent CLI IDs/resume, unsent fork context after restart/source deletion, simultaneous mains and target-only stop/delete');
  }
 }finally{await browser.close();}
