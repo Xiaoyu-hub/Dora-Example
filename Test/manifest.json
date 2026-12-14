@@ -2315,6 +2315,18 @@
     {
       "source": "Tools/dora-dora/scripts/test-agent-main-concurrency.mjs",
       "path": "Test/WebIDE/test-agent-main-concurrency.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-project-groups.mjs",
+      "path": "Test/WebIDE/test-agent-project-groups.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-project-discovery.mjs",
+      "path": "Test/WebIDE/test-agent-project-discovery.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-project-groups-browser.mjs",
+      "path": "Test/WebIDE/test-agent-project-groups-browser.mjs"
     }
   ]
 }
