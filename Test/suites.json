@@ -164,6 +164,7 @@
     "test-agent-local-continuation",
     "test-agent-workspace",
     "test-agent-local-browser",
-    "test-agent-local-persistence"
+    "test-agent-local-persistence",
+    "test-workspace-restore"
   ]
 }

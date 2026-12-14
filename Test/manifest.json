@@ -2371,6 +2371,10 @@
     {
       "source": "Tools/dora-dora/scripts/test-agent-local-persistence.mjs",
       "path": "Test/WebIDE/test-agent-local-persistence.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-workspace-restore.mjs",
+      "path": "Test/WebIDE/test-workspace-restore.mjs"
     }
   ]
 }
