@@ -21,13 +21,14 @@ globalThis.__workspaceService = {
  agentProjectRoot: async ({path}) => ({success: true, found: path !== '/outside', projectRoot: path.split('/').slice(0, 2).join('/'), title: 'Project'}),
  agentSessionList: async ({projectRoot}) => ({success: true, sessions: [...sessions[projectRoot]]}),
  agentSessionCreate: async ({projectRoot, newSession}) => { assert.equal(newSession,true); const session={id:4,title:'New',status:'IDLE',updatedAt:4}; sessions[projectRoot].push(session); return {success:true,session}; },
+ addAgentSessionPatchListener: () => {}, removeAgentSessionPatchListener: () => {},
 };
 try {
  const output = path.join(temp, 'hook.cjs');
  await build({stdin:{contents:`export {useWorkspaceSessions} from './WorkspaceSessions'; export {default as ProjectSessionSelector} from './ProjectSessionSelector';`,resolveDir:path.join(engine,'Tools/dora-dora/src')}, bundle:true, platform:'node', format:'cjs', outfile:output, logLevel:'silent', plugins:[{name:'service',setup(b){
   b.onResolve({filter:/^react$/},()=>({path:require.resolve('react'),external:true}));
   b.onResolve({filter:/^\.\/Service$/},()=>({path:'service',namespace:'fixture'}));
-  b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:'export const agentProjectRoot=(r)=>globalThis.__workspaceService.agentProjectRoot(r); export const agentSessionList=(r)=>globalThis.__workspaceService.agentSessionList(r); export const agentSessionCreate=(r)=>globalThis.__workspaceService.agentSessionCreate(r);',loader:'js'}));
+  b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:'export const agentProjectRoot=(r)=>globalThis.__workspaceService.agentProjectRoot(r); export const agentSessionList=(r)=>globalThis.__workspaceService.agentSessionList(r); export const agentSessionCreate=(r)=>globalThis.__workspaceService.agentSessionCreate(r); export const addAgentSessionPatchListener=(r)=>globalThis.__workspaceService.addAgentSessionPatchListener(r); export const removeAgentSessionPatchListener=(r)=>globalThis.__workspaceService.removeAgentSessionPatchListener(r);',loader:'js'}));
   b.onResolve({filter:/^react-i18next$/},()=>({path:'translation',namespace:'translation'}));
   b.onLoad({filter:/.*/,namespace:'translation'},()=>({contents:'export const useTranslation=()=>({t:key=>key});',loader:'js'}));
   b.onResolve({filter:/^@mui\/material\//},args=>({path:require.resolve(args.path),external:true}));

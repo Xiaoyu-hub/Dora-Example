@@ -2303,6 +2303,10 @@
     {
       "source": "Tools/dora-dora/scripts/test-agent-main-concurrency.mjs",
       "path": "Test/WebIDE/test-agent-main-concurrency.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-ide-project-chat.mjs",
+      "path": "Test/WebIDE/test-ide-project-chat.mjs"
     }
   ]
 }

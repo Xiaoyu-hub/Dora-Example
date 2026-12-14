@@ -148,6 +148,7 @@
     "test-agent-main-questionnaires",
     "test-agent-main-conversation",
     "test-agent-main-status",
-    "test-agent-main-concurrency"
+    "test-agent-main-concurrency",
+    "test-ide-project-chat"
   ]
 }
