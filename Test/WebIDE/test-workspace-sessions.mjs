@@ -9,10 +9,12 @@ const require = createRequire(path.join(engine, 'Tools/dora-dora/package.json'))
 const {build} = require('esbuild');
 const {JSDOM} = createRequire(require.resolve('blockly'))('jsdom');
 const dom = new JSDOM('<div id="root"></div>');
-for (const name of ['window', 'document', 'HTMLElement']) globalThis[name] = dom.window[name];
+for (const name of ['window', 'document', 'HTMLElement', 'Element', 'DocumentFragment', 'Node']) globalThis[name] = dom.window[name];
+globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const React = require('react');
 const {createRoot} = require('react-dom/client');
+const {fireEvent, getByRole} = require('@testing-library/dom');
 const temp = mkdtempSync(path.join(tmpdir(), 'dora-workspace-sessions-'));
 const sessions = {'/A': [{id: 1, title:'First', updatedAt: 1, status:'IDLE'}, {id: 2, title:'Second', updatedAt: 2, status:'DONE'}], '/B': [{id: 3, title:'Other', updatedAt: 3, status:'IDLE'}], '/empty': []};
 globalThis.__workspaceService = {
@@ -27,20 +29,23 @@ try {
   b.onResolve({filter:/^\.\/Service$/},()=>({path:'service',namespace:'fixture'}));
   b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:'export const agentProjectRoot=(r)=>globalThis.__workspaceService.agentProjectRoot(r); export const agentSessionList=(r)=>globalThis.__workspaceService.agentSessionList(r); export const agentSessionCreate=(r)=>globalThis.__workspaceService.agentSessionCreate(r);',loader:'js'}));
   b.onResolve({filter:/^react-i18next$/},()=>({path:'translation',namespace:'translation'}));
-  b.onResolve({filter:/^\.\/Theme$/},()=>({path:'theme',namespace:'theme'}));
-  b.onLoad({filter:/.*/,namespace:'theme'},()=>({contents:'export const Color={Line:"gray"};',loader:'js'}));
   b.onLoad({filter:/.*/,namespace:'translation'},()=>({contents:'export const useTranslation=()=>({t:key=>key});',loader:'js'}));
-  b.onResolve({filter:/^@mui\/material\//},args=>({path:args.path.split('/').at(-1),namespace:'mui'}));
-  b.onLoad({filter:/.*/,namespace:'mui'},args=>({contents:`import React from 'react'; export default function Control({children,sx,spacing,direction,size,displayEmpty,inputProps,variant,...props}) {return React.createElement(${JSON.stringify(({Select:'select',MenuItem:'option',Button:'button'})[args.path]??'div')},{...props,...inputProps},children);}`,loader:'js'}));
+  b.onResolve({filter:/^@mui\/material\//},args=>({path:require.resolve(args.path),external:true}));
  }}]});
  const {useWorkspaceSessions,ProjectSessionSelector} = require(output);
  let workspace;
  function Probe({file}) { workspace = useWorkspaceSessions(file, false); return React.createElement(React.Fragment,null,React.createElement('output',null, workspace.project?.sessionId ?? 'none'),workspace.project && React.createElement(ProjectSessionSelector,{projectRoot:workspace.project.root,title:workspace.project.title,sessionId:workspace.project.sessionId,active:true,onChange:id=>workspace.selectSession(workspace.project.root,id,workspace.project.title)})); }
  const root = createRoot(document.getElementById('root'));
  const show = async file => React.act(async()=>{root.render(React.createElement(Probe,{file}));});
+ await show(undefined);
+ assert.equal(document.querySelector('output').textContent,'none','no open file leaves the conversation pane empty');
  await show('/A/first.ts');
  assert.equal(document.querySelector('output').textContent,'2','first visit chooses newest existing main conversation');
- await React.act(async()=>{const select=document.querySelector('select');select.value='1';select.dispatchEvent(new window.Event('change',{bubbles:true}));});
+ const combobox = getByRole(document.body,'combobox');
+ // jsdom does not lay out anchors; supply the browser geometry boundary.
+ combobox.parentElement.getBoundingClientRect = () => ({x:0,y:0,width:240,height:40,top:0,left:0,right:240,bottom:40});
+ await React.act(async()=>fireEvent.mouseDown(combobox));
+ await React.act(async()=>fireEvent.click(getByRole(document.body,'option',{name:/First/})));
  assert.equal(document.querySelector('output').textContent,'1','visible selector changes current main conversation');
  await show('/B/file.ts');
  assert.equal(document.querySelector('output').textContent,'3');
@@ -52,7 +57,7 @@ try {
  await show('/empty/file.ts');
  assert.equal(workspace.project.root,'/empty');
  assert.equal(workspace.project.sessionId,undefined,'empty project stays empty until explicit creation');
- await React.act(async()=>document.querySelector('button').click());
+ await React.act(async()=>fireEvent.click(getByRole(document.body,'button',{name:'agent.newMainSession'})));
  assert.equal(document.querySelector('output').textContent,'4','empty project offers an explicit new conversation entry');
  await show('/outside');
  assert.equal(workspace.project,undefined,'unrecognized files have no project sidebar');
