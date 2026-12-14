@@ -66,7 +66,8 @@
     "test-monaco-runtime-lifecycle",
     "test-tour-target-runtime",
     "test-tic80-runtime-lifecycle",
-    "test-ime-input"
+    "test-ime-input",
+    "test-workspace-sessions"
   ],
   "studio": [
     "agent-teal-source.test",
@@ -152,6 +153,7 @@
     "test-agent-session-delete-waiting",
     "test-agent-main-status",
     "test-agent-main-concurrency",
+    "test-ide-project-chat",
     "test-agent-project-groups",
     "test-agent-project-discovery",
     "test-agent-project-groups-browser"

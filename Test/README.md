@@ -157,3 +157,18 @@ cleanup. Each verifies the live asset root. The waiting case compares public
 storage usage before/after deleting its own task, so run it without concurrent
 task creation or storage maintenance. These cases keep project fixtures for
 inspection and remove their uniquely named provider configurations.
+
+`test-workspace-sessions` renders the production conversation selector with real
+React/MUI and the HTTP/event boundary adapter. It covers file-to-project following,
+last selection, deterministic fallback, explicit New and last-conversation Delete.
+`test-ide-project-chat` is the live isolated Chrome acceptance case: start the exact
+frontend at `http://127.0.0.1:3007`, obtain a stable runtime window, then run
+`xmake test-suite --suite=web-ide --case=test-ide-project-chat --repo=<this checkout> -- --asset-root=<served Assets>`.
+`--url=<loopback URL>` and `DORA_PERF_CHROME` override the frontend/executable.
+It launches only a new temporary browser profile, preserves shared editing history,
+checks the wide split, real editor edits, conversation/project switching, narrow
+controls, empty New and retained Delete, and saves screenshots/report under
+`build/test-results/ide-project-chat`. Project fixtures stay available for inspection;
+`--keep-profile` also retains the isolated browser profile. It never attaches to a
+user's browser or starts/restarts the engine. The live case belongs to the explicit
+`agent-main-sessions` suite; the offline selector case belongs to `web-ide`.
