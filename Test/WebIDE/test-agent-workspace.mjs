@@ -128,13 +128,13 @@ try{
 }catch(error){report.failure=error.stack;if(client){try{await writeFile(path.join(output,'failure-dom.txt'),await client.evaluate('document.body.innerText'));const r=await client.send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(output,'failure.png'),Buffer.from(r.data,'base64'));}catch{}}throw error;
 }finally{
  clearTimeout(watchdog);
- if(config)await post('/llm/delete',{id:config.id});provider.closeAllConnections();if(provider.listening)await new Promise(r=>provider.close(r));
  await writeFile(path.join(output,'report.json'),JSON.stringify(report,null,2));
  if(client){try{await client.send('Browser.close');}catch{}client.socket.close();}
  if(browser.exitCode===null){
   await Promise.race([new Promise(resolve=>browser.once('exit',resolve)),delay(2000)]);
   if(browser.exitCode===null) browser.kill(); // Only the process created with this disposable profile.
  }
+ try {if(config)await post('/llm/delete',{id:config.id});} finally {provider.closeAllConnections();if(provider.listening)await new Promise(r=>provider.close(r));}
  assert.ok(path.resolve(profile).startsWith(path.resolve(tmpdir())+path.sep),'profile cleanup must remain inside OS temp');
  if (!process.argv.includes('--keep-profile')) await rm(profile,{recursive:true,force:true});
  // Keep only this named test fixture for failure investigation; session cleanup
