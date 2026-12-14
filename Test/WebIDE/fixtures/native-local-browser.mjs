@@ -20,7 +20,8 @@ export async function openLocalBrowser(){
  try{
   const file=path.join(profile,'DevToolsActivePort');const end=Date.now()+15000;while(!existsSync(file)&&Date.now()<end)await delay(100);const port=Number((await readFile(file,'utf8')).split('\n')[0]);
   const target=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT',signal:AbortSignal.timeout(10000)})).json();client=new BrowserClient(target.webSocketDebuggerUrl);
-  await client.send('Page.enable');await client.send('Runtime.enable');await client.send('Page.navigate',{url:'http://127.0.0.1:8866/'});await client.wait("location.origin==='http://127.0.0.1:8866'");
+  await client.send('Page.enable');await client.send('Runtime.enable');await client.send('Page.navigate',{url:'http://127.0.0.1:8866/__native_test_origin__'});await client.wait("location.origin==='http://127.0.0.1:8866'");
   return {client,profile,close,post:async(route,body)=>client.evaluate(`(async()=>{const r=await fetch(${JSON.stringify(route)},{method:'POST',headers:{'Content-Type':'application/json'},body:${JSON.stringify(JSON.stringify(body))},signal:AbortSignal.timeout(18000)});if(r.status!==200)throw Error('HTTP '+r.status);return r.json();})()`)};
  }catch(error){await close();throw error;}
 }
+

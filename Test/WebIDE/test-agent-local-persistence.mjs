@@ -1,6 +1,6 @@
 // Prepare durable unsent forks, restart the owned engine, then execute without --prepare.
 import assert from 'node:assert/strict';
-import {readFile,writeFile,readdir} from 'node:fs/promises';
+import {readFile,writeFile,readdir,unlink} from 'node:fs/promises';
 import path from 'node:path';
 import {buildLocalCliFixture} from './fixtures/local-cli-fixture.mjs';
 import {openLocalBrowser} from './fixtures/native-local-browser.mjs';
@@ -18,6 +18,14 @@ try{
   await buildLocalCliFixture(report.root);
   for(const p of report.providers){const original=await detail(p.fork);const chosen=original.messages.find(m=>m.role==='assistant');p.pendingFork=(await post('/agent/session/fork',{sessionId:p.fork,messageId:chosen.id})).session.id;assert.equal(await info(p.pendingFork),undefined);}
   await writeFile(reportPath,JSON.stringify(report,null,2));console.log('Prepared unsent independent CLI forks for full engine restart');
+ }else if(process.argv.includes('--retention-only')){
+  const p=report.providers[0],session=(await detail(p.pendingFork)).session;
+  // SESSION has a bounded retention window; visible copied history remains durable.
+  await writeFile(path.join(session.projectRoot,'.agent',session.memoryScope,'SESSION.jsonl'),JSON.stringify({lastConsolidatedIndex:0})+'\n'+JSON.stringify({message:{role:'user',content:'NEWER_RETAINED_MODEL_RECORD'}})+'\n');
+  const old=await info(session.id);await unlink(path.join(p.nativeRoot,old.resumeId));
+  const prompt='RETENTION_GAP_RECOVERY_'+Date.now();assert.equal((await send(session.id,prompt,p.config)).session.currentTaskStatus,'DONE');
+  const replay=(await requests(p.nativeRoot)).find(r=>r.prompt.includes(prompt)&&r.resume===null);assert.ok(replay);assert.match(replay.prompt,/PAST_PREFIX_codex/,'missing retained model prefix must fall back to durable visible fork history');assert.doesNotMatch(replay.prompt,/FUTURE_ONLY|FUTURE_PRIVATE_MEMORY/);
+  console.log('PASS missing-resume recovery retains copied visible history across bounded model-history retention gaps');
  }else{
   for(const p of report.providers){
    assert.equal((await info(p.fork)).resumeId,p.resumeId,'destination provider identity persisted across full restart');
