@@ -2291,6 +2291,10 @@
     {
       "source": "Tools/dora-dora/scripts/test-agent-main-conversation.mjs",
       "path": "Test/WebIDE/test-agent-main-conversation.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-workspace-sessions.mjs",
+      "path": "Test/WebIDE/test-workspace-sessions.mjs"
     }
   ]
 }
