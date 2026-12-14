@@ -173,6 +173,27 @@ controls, empty New and retained Delete, and saves screenshots/report under
 user's browser or starts/restarts the engine. The live case belongs to the explicit
 `agent-main-sessions` suite; the offline selector case belongs to `web-ide`.
 
+Fork acceptance cases `test-agent-session-fork` and `test-agent-session-fork-running`
+run against the caller-owned engine whose `/status` asset root must match
+`DORA_ENGINE_ROOT/Assets`. They use uniquely named deterministic loopback providers,
+verify inclusive message boundaries, completed tool context, exclusion of later
+messages/current source memory, continued built-in requests, source deletion,
+unchanged project bytes, and no cloned running task or queued input. Run individually
+with `xmake test-suite --suite=agent-main-sessions --case=<name> --repo=<this checkout>`.
+`test-agent-session-fork-browser` additionally needs the exact frontend running at
+`http://127.0.0.1:3005` (`-- --url=<loopback URL>` overrides) and Windows Chrome
+(`DORA_TEST_CHROME` overrides its executable). It uses only a new isolated profile,
+protects shared editing history, never switches the writable directory, and bounds
+browser shutdown. It checks real message action/confirmation/selection, provenance,
+source deletion and reload. Screenshots and the durable fixture report are written
+under `build/test-results/session-fork-browser`; fixtures/profiles remain for review.
+After normally restarting the owned engine, run `test-agent-session-fork-persistence`
+with `-- --report=<absolute path to that report.json>` to verify restored provenance
+and a new built-in continuation using the inherited context after source deletion.
+All four are explicitly manual caller-owned acceptance cases; none starts Dora or
+uses a paid/external model. The persistence case is intentionally separate from the
+ordinary suite because its engine restart must be coordinated by the caller.
+
 ### Agent workspace browser acceptance
 
 `test-agent-workspace` belongs to the explicit `agent-main-sessions` manual suite. It requires a caller-owned stable Dora service, installed Chrome (`DORA_PERF_CHROME` override), and the current frontend served at `http://127.0.0.1:3008` (`--url` override). Run with `xmake test-suite --suite=agent-main-sessions --case=test-agent-workspace --repo=<tests> -- --asset-root=<served-engine>/Assets --keep-profile`. The exact asset root is checked before fixtures are created. The test starts its own isolated Chrome profile/target and never attaches to a user browser or changes provider/workspace configuration. It checks actual mode switching, grouped project selection, tree/file/back, same Monaco DOM and dirty content, conversation drafts and narrow file overlays. Browser shutdown is bounded; fixtures/profiles can be retained for evidence. No paid model is used.

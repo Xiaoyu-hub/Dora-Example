@@ -78,6 +78,10 @@
     "test_content_read",
     "test_agent_binary_metadata",
     "test_base_color_pbr",
+    "test-agent-session-fork",
+    "test-agent-session-fork-running",
+    "test-agent-session-fork-browser",
+    "test-agent-session-fork-persistence",
     "test-agent-workspace"
   ],
   "triggerInputs": {
