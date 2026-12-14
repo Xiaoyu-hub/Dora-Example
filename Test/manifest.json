@@ -2293,6 +2293,10 @@
       "path": "Test/WebIDE/test-agent-main-conversation.mjs"
     },
     {
+      "source": "Tools/dora-dora/scripts/test-workspace-sessions.mjs",
+      "path": "Test/WebIDE/test-workspace-sessions.mjs"
+    },
+    {
       "source": "Tools/dora-dora/scripts/test-agent-session-delete.mjs",
       "path": "Test/WebIDE/test-agent-session-delete.mjs"
     },
@@ -2315,6 +2319,10 @@
     {
       "source": "Tools/dora-dora/scripts/test-agent-main-concurrency.mjs",
       "path": "Test/WebIDE/test-agent-main-concurrency.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-ide-project-chat.mjs",
+      "path": "Test/WebIDE/test-ide-project-chat.mjs"
     },
     {
       "source": "Tools/dora-dora/scripts/test-agent-project-groups.mjs",
