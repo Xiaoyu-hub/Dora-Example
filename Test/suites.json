@@ -145,6 +145,10 @@
     "test-agent-main-sessions",
     "test-agent-main-plans",
     "test-agent-main-questionnaires",
-    "test-agent-main-conversation"
+    "test-agent-main-conversation",
+    "test-agent-session-delete",
+    "test-agent-session-delete-running",
+    "test-agent-session-delete-artifacts",
+    "test-agent-session-delete-waiting"
   ]
 }

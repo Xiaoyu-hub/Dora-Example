@@ -2291,6 +2291,22 @@
     {
       "source": "Tools/dora-dora/scripts/test-agent-main-conversation.mjs",
       "path": "Test/WebIDE/test-agent-main-conversation.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-session-delete.mjs",
+      "path": "Test/WebIDE/test-agent-session-delete.mjs"
+    },
+    {
+      "path": "Test/WebIDE/test-agent-session-delete-running.mjs",
+      "source": "Tools/dora-dora/scripts/test-agent-session-delete-running.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-session-delete-artifacts.mjs",
+      "path": "Test/WebIDE/test-agent-session-delete-artifacts.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-session-delete-waiting.mjs",
+      "path": "Test/WebIDE/test-agent-session-delete-waiting.mjs"
     }
   ]
 }

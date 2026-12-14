@@ -125,3 +125,13 @@ inspection. Do not run them against another developer's service. The lifecycle
 case verifies the served asset root. A current native build and rebuilt Agent
 runtime Lua are required. Run individual cases with `--case=test-agent-main-sessions`,
 `test-agent-main-plans`, `test-agent-main-questionnaires`, or `test-agent-main-conversation`.
+
+Targeted deletion cases are `test-agent-session-delete`,
+`test-agent-session-delete-running`, `test-agent-session-delete-artifacts`, and
+`test-agent-session-delete-waiting`. They verify idle/last-session deletion,
+target-only cooperative cancellation and rejected concurrent input, late provider
+responses, completed sub-agent artifact ownership, and waiting questionnaire/task
+cleanup. Each verifies the live asset root. The waiting case compares public
+storage usage before/after deleting its own task, so run it without concurrent
+task creation or storage maintenance. These cases keep project fixtures for
+inspection and remove their uniquely named provider configurations.
