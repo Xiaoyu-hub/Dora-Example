@@ -147,6 +147,9 @@
     "test-agent-main-questionnaires",
     "test-agent-main-conversation",
     "test-agent-main-status",
-    "test-agent-main-concurrency"
+    "test-agent-main-concurrency",
+    "test-agent-project-groups",
+    "test-agent-project-discovery",
+    "test-agent-project-groups-browser"
   ]
 }
