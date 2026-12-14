@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
-import {mkdtemp,mkdir,readFile,writeFile,unlink} from 'node:fs/promises';
+import {mkdtemp,mkdir,readFile,writeFile,unlink,stat} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -17,6 +17,7 @@ const output=path.join(engine,'build/test-results/workspace-restore');await mkdi
 const profile=process.argv.find(a=>a.startsWith('--profile='))?.slice(10)??await mkdtemp(path.join(tmpdir(),'dora-restore-profile-'));
 assert.ok(path.resolve(profile).startsWith(path.resolve(tmpdir())+path.sep)&&path.basename(profile).startsWith('dora-restore-profile-'),'reuse only this fixture-owned temp profile');
 const chrome=process.env.DORA_TEST_CHROME??'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const browserStarted=Date.now();
 const browser=spawn(chrome,['--headless=new','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--no-first-run','--disable-default-apps','--disable-background-networking','--disable-sync','about:blank'],{stdio:'ignore',windowsHide:true});
 const watchdog=setTimeout(()=>{if(client&&client!==controlClient)client.socket.close();},180000);
 class Client{
@@ -27,13 +28,13 @@ class Client{
 }
 
 let client,controlClient,port,fixture,previous,config,taskSession;
-let releaseTask,toolWritten=false;
+let releaseTask,providerStep=0;
 const gate = new Promise(resolve => { releaseTask = resolve; });
 const provider = createServer(async (req,res) => {
  let raw='';for await(const chunk of req)raw+=chunk;const body=JSON.parse(raw);
  await gate;
- const message = toolWritten ? {role:'assistant',content:'Fixture task completed'} : {role:'assistant',content:null,tool_calls:[{id:'restore-background-write',type:'function',function:{name:'write_file',arguments:JSON.stringify({path:'issue9.lua',new_str:'-- newer background disk bytes\n'})}}]};
- toolWritten=true;const finish=message.tool_calls?'tool_calls':'stop';
+ const message = providerStep===0 ? {role:'assistant',content:null,tool_calls:[{id:'restore-background-write',type:'function',function:{name:'write_file',arguments:JSON.stringify({path:'issue9.lua',new_str:'-- newer background disk bytes\n'})}}]} : providerStep===1 ? {role:'assistant',content:null,tool_calls:[{id:'restore-background-build',type:'function',function:{name:'build',arguments:JSON.stringify({paths:['.']})}}]} : {role:'assistant',content:'Fixture task completed'};
+ providerStep++;const finish=message.tool_calls?'tool_calls':'stop';
  if(body.stream){res.writeHead(200,{'Content-Type':'text/event-stream'});res.write(`data: ${JSON.stringify({choices:[{index:0,delta:{...message,tool_calls:message.tool_calls?.map((call,index)=>({...call,index}))},finish_reason:finish}]})}\n\n`);res.end('data: [DONE]\n\n');}
  else {res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({choices:[{index:0,message,finish_reason:finish}]}));}
 });
@@ -65,7 +66,7 @@ async function select(root,id){await client.wait(`[...document.querySelectorAll(
 async function draft(value){await client.evaluate(`(()=>{const e=[...document.querySelectorAll('[data-project-chat-pane] textarea')].find(e=>e.checkVisibility());Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}));})()`);}
 const draftIs=value=>`[...document.querySelectorAll('[data-project-chat-pane] textarea')].some(e=>e.checkVisibility()&&e.value===${JSON.stringify(value)})`;
 try{
- const portFile=path.join(profile,'DevToolsActivePort');for(let i=0;i<150&&!existsSync(portFile);i++)await delay(100);port=Number((await readFile(portFile,'utf8')).split('\n')[0]);
+ const portFile=path.join(profile,'DevToolsActivePort');for(let i=0;i<150;i++){try{if((await stat(portFile)).mtimeMs>=browserStarted-1000){port=Number((await readFile(portFile,'utf8')).split('\n')[0]);break;}}catch{}await delay(100);}assert.ok(port,'owned Chrome publishes a fresh CDP port');
  client=await controlPage();controlClient=client;const status=await post('/status');assert.equal(path.resolve(status.assetPath),path.resolve(assets),'exact runtime assets before mutation');report.backendAssets=status.assetPath;previous=status.writablePath;
  await verifyProjectDiscovery((route,body)=>post(route,body,controlClient),path.resolve(assets));report.steps.push('existing project discovery/ownership/nested/exclusion/empty-chat regression passes with genuine browser requests');
  const started=Date.now();const discovered=await post('/agent/projects',{},controlClient);report.defaultWorkspaceDiscoveryMs=Date.now()-started;report.defaultWorkspaceProjectCount=discovered.projects.length;
@@ -88,7 +89,9 @@ try{
  const editorPoint=await client.evaluate(`(()=>{const r=document.querySelector('[data-ide-file-pane] .monaco-editor').getBoundingClientRect();return{x:r.x+60,y:r.y+12}})()`);
  await client.send('Input.dispatchMouseEvent',{type:'mousePressed',...editorPoint,button:'left',clickCount:1});await client.send('Input.dispatchMouseEvent',{type:'mouseReleased',...editorPoint,button:'left',clickCount:1});
  await client.send('Input.dispatchKeyEvent',{type:'keyDown',key:'End',code:'End',windowsVirtualKeyCode:35,modifiers:2});await client.send('Input.dispatchKeyEvent',{type:'keyUp',key:'End',code:'End',windowsVirtualKeyCode:35,modifiers:2});
- await client.wait(`document.querySelector('[data-ide-file-pane]').textContent.includes('-- saved line 100')`);
+ await client.wait(`${editorText}.includes('-- saved line 100')`);
+ const cursorPosition = `(()=>{const e=document.querySelector('[data-ide-file-pane] .cursors-layer .cursor');return e?{left:e.style.left,top:e.style.top}:null})()`;
+ const savedCursor=await client.evaluate(cursorPosition);assert.ok(savedCursor?.left&&savedCursor?.top,'rendered cursor has a visible editor position');report.savedCursor=savedCursor;
  // A real background Agent request remains running across document lifetimes.
  await new Promise(resolve=>provider.listen(0,'127.0.0.1',resolve));
  const name='issue9-provider-'+Date.now();await post('/llm/create',{name,url:`http://127.0.0.1:${provider.address().port}/v1/chat/completions`,model:'fixture',key:'fixture'});
@@ -101,10 +104,9 @@ try{
  assert.equal((await post('/agent/session/get',{sessionId:a2.id})).session.currentTaskStatus,'RUNNING','reload does not stop background task');
  await client.wait(dirty);
  await client.wait(`document.querySelector('[data-ide-file-pane] .monaco-editor')?.checkVisibility()`);
- await client.evaluate(`document.querySelector('[data-ide-file-pane] .monaco-editor textarea').focus()`);
- await client.send('Input.insertText',{text:'-- restored cursor'});
- await client.wait(`${editorText}.includes('-- saved line 100-- issue9 unsaved text -- restored cursor')`);
- report.steps.push('restored scroll shows line100 and typing continues at its saved cursor position');
+ await client.wait(`${editorText}.includes('-- saved line 100')`);
+ await client.wait(`JSON.stringify(${cursorPosition})===${JSON.stringify(JSON.stringify(savedCursor))}`);
+ report.steps.push('restored viewport shows line100 and the rendered cursor returns to its exact saved position');
  report.steps.push('reload restores layout, current dirty file, selected older chat and draft');
  await select(B,b.id);await client.wait(draftIs('Beta private draft'));await select(A,a.id);
  await client.send('Page.navigate',{url:'about:blank'});client.socket.close();client=await page(base);
