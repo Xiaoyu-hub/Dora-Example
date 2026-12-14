@@ -36,9 +36,9 @@ try {
  }}]});
  const {useWorkspaceSessions,ProjectSessionSelector} = require(output);
  let workspace;
- function Probe({file}) { workspace = useWorkspaceSessions(file, false); return React.createElement(React.Fragment,null,React.createElement('output',null, workspace.project?.sessionId ?? 'none'),workspace.project && React.createElement(ProjectSessionSelector,{projectRoot:workspace.project.root,title:workspace.project.title,sessionId:workspace.project.sessionId,active:true,onChange:id=>workspace.selectSession(workspace.project.root,id,workspace.project.title)})); }
+ function Probe({file, project}) { workspace = useWorkspaceSessions(file, false, project); return React.createElement(React.Fragment,null,React.createElement('output',null, workspace.project?.sessionId ?? 'none'),workspace.project && React.createElement(ProjectSessionSelector,{projectRoot:workspace.project.root,title:workspace.project.title,sessionId:workspace.project.sessionId,active:true,onChange:id=>workspace.selectSession(workspace.project.root,id,workspace.project.title)})); }
  const root = createRoot(document.getElementById('root'));
- const show = async file => React.act(async()=>{root.render(React.createElement(Probe,{file}));});
+ const show = async (file, project) => React.act(async()=>{root.render(React.createElement(Probe,{file, project}));});
  await show(undefined);
  assert.equal(document.querySelector('output').textContent,'none','no open file leaves the conversation pane empty');
  await show('/A/first.ts');
@@ -53,6 +53,10 @@ try {
  assert.equal(document.querySelector('output').textContent,'3');
  await show('/A/second.ts');
  assert.equal(document.querySelector('output').textContent,'1','project selection survives cross-project file switching');
+ await show('/A/first.ts', '/B');
+ assert.equal(document.querySelector('output').textContent,'3','Agent project navigation follows the selected project without changing the edited file');
+ await show('/A/first.ts');
+ assert.equal(document.querySelector('output').textContent,'1','returning to IDE restores the file project and its selected conversation');
  sessions['/A'] = [{id:2,title:'Second',updatedAt:2,status:'DONE'}];
  await show('/B/file.ts'); await show('/A/first.ts');
  assert.equal(document.querySelector('output').textContent,'2','missing selection falls back to a surviving conversation');

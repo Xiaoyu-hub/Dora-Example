@@ -77,7 +77,8 @@
     "test-agent-input-browser",
     "test_content_read",
     "test_agent_binary_metadata",
-    "test_base_color_pbr"
+    "test_base_color_pbr",
+    "test-agent-workspace"
   ],
   "triggerInputs": {
     "ui.yml": [

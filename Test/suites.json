@@ -156,6 +156,7 @@
     "test-ide-project-chat",
     "test-agent-project-groups",
     "test-agent-project-discovery",
-    "test-agent-project-groups-browser"
+    "test-agent-project-groups-browser",
+    "test-agent-workspace"
   ]
 }

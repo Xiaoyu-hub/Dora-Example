@@ -2335,6 +2335,10 @@
     {
       "source": "Tools/dora-dora/scripts/test-agent-project-groups-browser.mjs",
       "path": "Test/WebIDE/test-agent-project-groups-browser.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-workspace.mjs",
+      "path": "Test/WebIDE/test-agent-workspace.mjs"
     }
   ]
 }
