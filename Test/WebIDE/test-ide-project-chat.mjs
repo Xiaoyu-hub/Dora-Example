@@ -111,7 +111,10 @@ try{
  clearTimeout(watchdog);
  await writeFile(path.join(output,'report.json'),JSON.stringify(report,null,2));
  if(client){try{await client.send('Browser.close');}catch{}client.socket.close();}
- await new Promise(resolve=>browser.exitCode!==null?resolve():browser.once('exit',resolve));
+ if(browser.exitCode===null){
+  await Promise.race([new Promise(resolve=>browser.once('exit',resolve)),delay(2000)]);
+  if(browser.exitCode===null) browser.kill(); // Only the process created with this disposable profile.
+ }
  assert.ok(path.resolve(profile).startsWith(path.resolve(tmpdir())+path.sep),'profile cleanup must remain inside OS temp');
  if (!process.argv.includes('--keep-profile')) await rm(profile,{recursive:true,force:true});
  // Keep only this named test fixture for failure investigation; session cleanup
