@@ -147,3 +147,13 @@ sidebar/New/session controls, checks regrouping, and saves screenshots under
 `build/test-results/project-groups-browser`. It never attaches to an existing
 browser or writes native editing history. Set `DORA_TEST_CHROME` for a nonstandard
 Chrome path. Its disposable workspace is restored and removed on completion.
+
+Targeted deletion cases are `test-agent-session-delete`,
+`test-agent-session-delete-running`, `test-agent-session-delete-artifacts`, and
+`test-agent-session-delete-waiting`. They verify idle/last-session deletion,
+target-only cooperative cancellation and rejected concurrent input, late provider
+responses, completed sub-agent artifact ownership, and waiting questionnaire/task
+cleanup. Each verifies the live asset root. The waiting case compares public
+storage usage before/after deleting its own task, so run it without concurrent
+task creation or storage maintenance. These cases keep project fixtures for
+inspection and remove their uniquely named provider configurations.
