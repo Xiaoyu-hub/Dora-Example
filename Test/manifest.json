@@ -2351,6 +2351,14 @@
     {
       "source": "Tools/dora-dora/scripts/test-agent-session-fork-persistence.mjs",
       "path": "Test/WebIDE/test-agent-session-fork-persistence.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-local-new.mjs",
+      "path": "Test/WebIDE/test-agent-local-new.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-local-continuation.mjs",
+      "path": "Test/WebIDE/test-agent-local-continuation.mjs"
     }
   ]
 }
