@@ -2295,6 +2295,14 @@
     {
       "source": "Tools/dora-dora/scripts/test-workspace-sessions.mjs",
       "path": "Test/WebIDE/test-workspace-sessions.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-main-status.mjs",
+      "path": "Test/WebIDE/test-agent-main-status.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-main-concurrency.mjs",
+      "path": "Test/WebIDE/test-agent-main-concurrency.mjs"
     }
   ]
 }

@@ -146,6 +146,8 @@
     "test-agent-main-sessions",
     "test-agent-main-plans",
     "test-agent-main-questionnaires",
-    "test-agent-main-conversation"
+    "test-agent-main-conversation",
+    "test-agent-main-status",
+    "test-agent-main-concurrency"
   ]
 }
