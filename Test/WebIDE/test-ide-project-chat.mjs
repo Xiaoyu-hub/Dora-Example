@@ -96,6 +96,15 @@ try{
  await client.evaluate(`(()=>{const e=[...document.querySelectorAll('[data-project-chat-pane] button')].find(e=>e.checkVisibility()&&/New conversation|新建对话/.test(e.textContent));if(!e)throw Error('Missing empty project New');e.click();})()`);
  await client.wait(`${current}!==undefined`);assert.equal((await post('/agent/session/list',{projectRoot:roots[2]})).sessions.length,1);report.steps.push('empty project offers explicit New without implicit creation');
  await screenshot('empty-created');
+ await client.evaluate(`(()=>{const e=[...document.querySelectorAll('[data-project-chat-pane] button')].find(e=>e.checkVisibility()&&/Delete conversation|删除对话/.test(e.textContent));if(!e)throw Error('Missing retained Delete action');e.click();})()`);
+ await client.wait(`document.querySelector('[role=dialog]')?.checkVisibility()`);
+ await client.evaluate(`[...document.querySelectorAll('[role=dialog] button')].find(e=>/Delete conversation|删除对话/.test(e.textContent)).click()`);
+ await client.wait(`${current}===undefined`);
+ assert.equal(await client.evaluate(activeFile),files[2],'deleting the last conversation keeps its file open');
+ assert.equal((await post('/agent/session/list',{projectRoot:roots[2]})).sessions.length,0);
+ await client.wait(`[...document.querySelectorAll('[data-project-chat-pane] button')].some(e=>e.checkVisibility()&&/New conversation|新建对话/.test(e.textContent))`);
+ report.steps.push('retained Delete confirmation returns last conversation to empty New entry without replacing file');
+ await screenshot('empty-after-delete');
  console.log(JSON.stringify(report,null,2));console.log('PASS isolated real browser wide/narrow IDE project conversation acceptance');
 }catch(error){report.failure=error.stack;if(client){try{await writeFile(path.join(output,'failure-dom.txt'),await client.evaluate('document.body.innerText'));const r=await client.send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(output,'failure.png'),Buffer.from(r.data,'base64'));}catch{}}throw error;
 }finally{
