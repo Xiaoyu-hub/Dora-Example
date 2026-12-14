@@ -82,7 +82,8 @@
     "test-agent-session-fork-running",
     "test-agent-session-fork-browser",
     "test-agent-session-fork-persistence",
-    "test-agent-workspace"
+    "test-agent-workspace",
+    "test-workspace-restore"
   ],
   "triggerInputs": {
     "ui.yml": [

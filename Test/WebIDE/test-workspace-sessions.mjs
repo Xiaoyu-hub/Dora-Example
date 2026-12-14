@@ -8,7 +8,7 @@ const engine = process.env.DORA_ENGINE_ROOT;
 const require = createRequire(path.join(engine, 'Tools/dora-dora/package.json'));
 const {build} = require('esbuild');
 const {JSDOM} = createRequire(require.resolve('blockly'))('jsdom');
-const dom = new JSDOM('<div id="root"></div>');
+const dom = new JSDOM('<div id="root"></div>', {url:'http://127.0.0.1:3009'});
 for (const name of ['window', 'document', 'HTMLElement', 'Element', 'DocumentFragment', 'Node']) globalThis[name] = dom.window[name];
 globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -37,7 +37,7 @@ try {
  const {useWorkspaceSessions,ProjectSessionSelector} = require(output);
  let workspace;
  function Probe({file, project}) { workspace = useWorkspaceSessions(file, false, project); return React.createElement(React.Fragment,null,React.createElement('output',null, workspace.project?.sessionId ?? 'none'),workspace.project && React.createElement(ProjectSessionSelector,{projectRoot:workspace.project.root,title:workspace.project.title,sessionId:workspace.project.sessionId,active:true,onChange:id=>workspace.selectSession(workspace.project.root,id,workspace.project.title)})); }
- const root = createRoot(document.getElementById('root'));
+ let root = createRoot(document.getElementById('root'));
  const show = async (file, project) => React.act(async()=>{root.render(React.createElement(Probe,{file, project}));});
  await show(undefined);
  assert.equal(document.querySelector('output').textContent,'none','no open file leaves the conversation pane empty');
@@ -57,6 +57,12 @@ try {
  assert.equal(document.querySelector('output').textContent,'3','Agent project navigation follows the selected project without changing the edited file');
  await show('/A/first.ts');
  assert.equal(document.querySelector('output').textContent,'1','returning to IDE restores the file project and its selected conversation');
+ await React.act(async()=>root.unmount());
+ const restoredRoot = createRoot(document.getElementById('root'));
+ await React.act(async()=>restoredRoot.render(React.createElement(Probe,{file:'/A/restored.ts'})));
+ assert.equal(document.querySelector('output').textContent,'1','reopened workspace restores selected existing conversation rather than newest');
+ await React.act(async()=>restoredRoot.unmount());
+ root = createRoot(document.getElementById('root'));
  sessions['/A'] = [{id:2,title:'Second',updatedAt:2,status:'DONE'}];
  await show('/B/file.ts'); await show('/A/first.ts');
  assert.equal(document.querySelector('output').textContent,'2','missing selection falls back to a surviving conversation');
@@ -75,4 +81,4 @@ try {
  assert.equal(workspace.project,undefined,'unrecognized files have no project sidebar');
  await React.act(async()=>root.unmount());
  console.log('PASS project conversation follows files, remembers selection, validates fallback and never creates implicitly');
-} finally { delete globalThis.__workspaceService; dom.window.close(); rmSync(temp,{recursive:true,force:true}); }
+} finally { delete globalThis.__workspaceService; dom.window.close(); }

@@ -2355,6 +2355,10 @@
     {
       "source": "Tools/dora-dora/scripts/test-agent-workspace.mjs",
       "path": "Test/WebIDE/test-agent-workspace.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-workspace-restore.mjs",
+      "path": "Test/WebIDE/test-workspace-restore.mjs"
     }
   ]
 }

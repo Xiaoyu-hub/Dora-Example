@@ -160,6 +160,7 @@
     "test-agent-session-fork",
     "test-agent-session-fork-running",
     "test-agent-session-fork-browser",
-    "test-agent-workspace"
+    "test-agent-workspace",
+    "test-workspace-restore"
   ]
 }
