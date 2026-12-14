@@ -120,7 +120,8 @@
     "test-editor-debounce",
     "test-web-runtime-preparation",
     "test-tic80-runtime-lifecycle",
-    "test-ime-input"
+    "test-ime-input",
+    "test-agent-local-new"
   ],
   "native-agent": [
     "test_agent_command_content",
@@ -160,6 +161,9 @@
     "test-agent-session-fork",
     "test-agent-session-fork-running",
     "test-agent-session-fork-browser",
-    "test-agent-workspace"
+    "test-agent-local-continuation",
+    "test-agent-workspace",
+    "test-agent-local-browser",
+    "test-agent-local-persistence"
   ]
 }

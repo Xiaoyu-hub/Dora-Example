@@ -58,7 +58,8 @@
     "test_native_run_transition",
     "test_xmake_native_tasks",
     "test-ime-input",
-    "test_project_links"
+    "test_project_links",
+    "test-agent-local-new"
   ],
   "manualCases": [
     "emoji-label",
@@ -82,7 +83,10 @@
     "test-agent-session-fork-running",
     "test-agent-session-fork-browser",
     "test-agent-session-fork-persistence",
-    "test-agent-workspace"
+    "test-agent-local-continuation",
+    "test-agent-workspace",
+    "test-agent-local-browser",
+    "test-agent-local-persistence"
   ],
   "triggerInputs": {
     "ui.yml": [
