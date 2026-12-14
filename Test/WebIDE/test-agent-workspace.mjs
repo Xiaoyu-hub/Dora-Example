@@ -2,6 +2,7 @@
 // Never attaches to a user's browser/profile or launches/restarts the Dora service.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {createServer} from 'node:http';
 import {mkdtemp, mkdir, readFile, writeFile, rm} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -13,7 +14,7 @@ assert.equal(new URL(base).hostname,'127.0.0.1','isolated acceptance targets exa
 const chromePath=process.env.DORA_PERF_CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 assert.ok(existsSync(chromePath),'installed Chrome is required');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
-async function post(route,body){const r=await fetch('http://127.0.0.1:8866'+route,{method:'POST',headers:{'Content-Type':'application/json','Sec-Fetch-Site':'same-origin'},body:JSON.stringify(body)});const data=await r.json();assert.equal(data.success,true,JSON.stringify(data));return data;}
+async function post(route,body){const r=await fetch('http://127.0.0.1:8866'+route,{method:'POST',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json','Sec-Fetch-Site':'same-origin'},body:JSON.stringify(body)});const data=await r.json();assert.equal(data.success,true,JSON.stringify(data));return data;}
 const status=await post('/status',{});
 const expectedAssets=process.argv.find(a=>a.startsWith('--asset-root='))?.slice(13);
 assert.ok(expectedAssets,'--asset-root verifies the caller-owned stable service');
@@ -37,9 +38,28 @@ class Client{
  async evaluate(expression){const r=await this.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description??r.exceptionDetails.text);return r.result.value;}
  async wait(expression){const end=Date.now()+25000;while(Date.now()<end){if(await this.evaluate(expression))return;await delay(100);}throw Error('Timed out: '+expression);}
 }
-let client;
+let client, config, backgroundStep=0;
+const provider=createServer(async(req,res)=>{
+ let raw='';for await(const chunk of req)raw+=chunk;const body=JSON.parse(raw);
+ let message={role:'assistant',content:'Inspect [issue8-Alpha.lua](issue8-Alpha.lua)'};
+ if(JSON.stringify(body.messages).includes('issue8 background update')&&backgroundStep<2){
+  const step=backgroundStep++;
+  message={role:'assistant',content:null,tool_calls:[{id:'workspace-update-'+step,type:'function',function:{name:'write_file',arguments:JSON.stringify({path:step===0?'issue8-Alpha.lua':'background.lua',new_str:step===0?'-- newer background disk bytes\n':'-- background new file\n'})}}]};
+ }
+ const finish=message.tool_calls?'tool_calls':'stop';
+ if(body.stream){res.writeHead(200,{'Content-Type':'text/event-stream'});res.write(`data: ${JSON.stringify({choices:[{index:0,delta:{...message,tool_calls:message.tool_calls?.map((call,index)=>({...call,index}))},finish_reason:finish}]})}\n\n`);res.end('data: [DONE]\n\n');}
+ else{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({choices:[{index:0,message,finish_reason:finish}]}));}
+});
+async function turn(sessionId,prompt){
+ await post('/agent/session/send',{sessionId,prompt,llmConfigId:config.id});
+ const end=Date.now()+30000;while(Date.now()<end){const d=await post('/agent/session/get',{sessionId});if(d.session.currentTaskStatus!=='RUNNING')return d;await delay(100);}throw Error('Fixture Agent task did not settle');
+}
 const report={profile,frontend:engine,backendAssets:status.assetPath,fixture,first:first.id,second:second.id,beta:beta.id,steps:[]};
 try{
+ await new Promise(r=>provider.listen(0,'127.0.0.1',r));const name='issue8-ui-'+Date.now();
+ await post('/llm/create',{name,url:`http://127.0.0.1:${provider.address().port}/v1/chat/completions`,model:'fixture',key:'fixture'});
+ config=(await post('/llm/list',{})).items.find(c=>c.name===name);assert.ok(config);
+ await turn(first.id,'Inspect the named source file');await turn(second.id,'Inspect the named source file');
  const portFile=path.join(profile,'DevToolsActivePort');const until=Date.now()+15000;while(!existsSync(portFile)&&Date.now()<until)await delay(100);const port=Number((await readFile(portFile,'utf8')).split('\n')[0]);
  const target=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();client=new Client(target.webSocketDebuggerUrl);
  await client.send('Page.enable');await client.send('Runtime.enable');
@@ -82,7 +102,17 @@ try{
  await client.evaluate(`(()=>{const e=[...document.querySelectorAll('[data-agent-project-tree] [data-selection-key]')].find(e=>e.dataset.selectionKey===${JSON.stringify(files[0])});e.closest('.ant-tree-node-content-wrapper').click();})()`);
  await client.wait(`document.querySelector('[data-agent-back-to-tree]')?.checkVisibility()`);await client.wait(dirty);await screenshot('agent-editor');
  assert.ok(await client.evaluate(`window.__acceptanceEditor===document.querySelector('[data-ide-file-pane] .monaco-editor')`));
+ await turn(second.id,'issue8 background update');
+ assert.equal(await readFile(files[0],'utf8'),'-- newer background disk bytes\n');
+ assert.equal(await readFile(path.join(roots[0],'background.lua'),'utf8'),'-- background new file\n');
+ await client.wait(dirty);assert.equal(await client.evaluate(activeFile),files[0]);assert.equal(await client.evaluate(`${current}?.getAttribute('data-agent-session-id')`),String(first.id));
+ report.steps.push('real background Agent writes existing/new files without stealing file, dirty buffer or selected chat');
  await click('[data-agent-back-to-tree]');await client.wait(`document.querySelector('[data-agent-project-tree]')?.checkVisibility()`);
+ await client.wait(`[...document.querySelectorAll('[data-project-chat-pane] a')].some(e=>e.textContent==='issue8-Alpha.lua'&&e.checkVisibility())`);
+ await client.evaluate(`[...document.querySelectorAll('[data-project-chat-pane] a')].find(e=>e.textContent==='issue8-Alpha.lua'&&e.checkVisibility()).click()`);
+ await client.wait(`document.querySelector('[data-agent-back-to-tree]')?.checkVisibility()`);await client.wait(dirty);assert.equal(await client.evaluate(activeFile),files[0]);
+ report.steps.push('actual conversation file link opens the shared editor on explicit click');
+ await click('[data-agent-back-to-tree]');
  await selectNav(roots[1],beta.id);assert.equal(await client.evaluate(activeFile),files[0],'project/chat selection never replaces current file');
  await client.wait(`document.querySelector('[data-agent-project-tree]')?.dataset.projectRoot===${JSON.stringify(roots[1])}`);
  await selectNav(roots[0],first.id);
@@ -98,6 +128,7 @@ try{
 }catch(error){report.failure=error.stack;if(client){try{await writeFile(path.join(output,'failure-dom.txt'),await client.evaluate('document.body.innerText'));const r=await client.send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(output,'failure.png'),Buffer.from(r.data,'base64'));}catch{}}throw error;
 }finally{
  clearTimeout(watchdog);
+ if(config)await post('/llm/delete',{id:config.id});provider.closeAllConnections();if(provider.listening)await new Promise(r=>provider.close(r));
  await writeFile(path.join(output,'report.json'),JSON.stringify(report,null,2));
  if(client){try{await client.send('Browser.close');}catch{}client.socket.close();}
  if(browser.exitCode===null){
