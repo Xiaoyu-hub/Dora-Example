@@ -2343,6 +2343,14 @@
     {
       "source": "Tools/dora-dora/scripts/test-agent-session-fork-running.mjs",
       "path": "Test/WebIDE/test-agent-session-fork-running.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-session-fork-browser.mjs",
+      "path": "Test/WebIDE/test-agent-session-fork-browser.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-session-fork-persistence.mjs",
+      "path": "Test/WebIDE/test-agent-session-fork-persistence.mjs"
     }
   ]
 }

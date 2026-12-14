@@ -158,6 +158,7 @@
     "test-agent-project-discovery",
     "test-agent-project-groups-browser",
     "test-agent-session-fork",
-    "test-agent-session-fork-running"
+    "test-agent-session-fork-running",
+    "test-agent-session-fork-browser"
   ]
 }
