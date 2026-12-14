@@ -10,6 +10,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const browser=await openLocalBrowser();
 async function post(route,body,success=true){const v=await browser.post(route,body);if(success)assert.equal(v.success,true,JSON.stringify(v));return v;}
 
+try {
 const status=await post('/status',{});assert.equal(path.resolve(status.assetPath),path.join(engine,'Assets'),'refuse unrelated backend before any mutation');
 const root=await mkdtemp(path.join(tmpdir(),'dora-cli-continuation-'));const projectRoot=path.join(root,'project');await mkdir(projectRoot);await writeFile(path.join(projectRoot,'init.lua'),'-- shared current file\n');
 const executable=await buildLocalCliFixture(root);const configs=[],sessions=[];const report={root,projectRoot,executable,backendAssets:status.assetPath,providers:[]};
@@ -49,5 +50,6 @@ try{
  const output=path.join(engine,'build/test-results/local-cli-continuation.json');await mkdir(path.dirname(output),{recursive:true});await writeFile(output,JSON.stringify(report,null,2));
  // Keep successfully completed fixtures for caller-owned restart acceptance; bounded cleanup on failure only.
  if(report.providers.length!==4){for(const id of sessions)await post('/agent/session/delete',{sessionId:id},false).catch(()=>{});for(const id of configs)await post('/local-agent/delete',{id},false).catch(()=>{});}
- await browser.close();
 }
+
+} finally {await browser.close();}

@@ -162,6 +162,8 @@
     "test-agent-session-fork-running",
     "test-agent-session-fork-browser",
     "test-agent-local-continuation",
-    "test-agent-workspace"
+    "test-agent-workspace",
+    "test-agent-local-browser",
+    "test-agent-local-persistence"
   ]
 }

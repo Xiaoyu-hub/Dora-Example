@@ -84,7 +84,9 @@
     "test-agent-session-fork-browser",
     "test-agent-session-fork-persistence",
     "test-agent-local-continuation",
-    "test-agent-workspace"
+    "test-agent-workspace",
+    "test-agent-local-browser",
+    "test-agent-local-persistence"
   ],
   "triggerInputs": {
     "ui.yml": [
