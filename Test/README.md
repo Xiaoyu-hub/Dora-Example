@@ -131,6 +131,23 @@ independent queues/stops/children, and shared project file bytes).
 the real AgentPanel and observes selected/background statuses, content isolation and
 authoritative recovery through its service boundary.
 
+`test-agent-project-groups` mounts the production project navigation and exercises
+empty/nested groups, main-conversation selection/creation, and directory changes
+through the rendered controls and HTTP service boundary. No engine is needed.
+`test-agent-project-discovery` requires the caller-owned engine serving the exact
+engine checkout under test. It temporarily switches the working directory to
+disposable fixtures, verifies nested `init.*` recognition and file ownership,
+creates independent empty-project conversations, then restores the previous
+working directory and removes its fixture files. Run it only during an exclusive
+runtime window. `-- --probe-discovery` performs only the read-only discovery request.
+`test-agent-project-groups-browser` uses that same exclusive service and a caller
+started Web IDE at `http://127.0.0.1:3006` (`-- --url=...` overrides the loopback
+URL). It launches headless Chrome with a new temporary profile, operates the real
+sidebar/New/session controls, checks regrouping, and saves screenshots under
+`build/test-results/project-groups-browser`. It never attaches to an existing
+browser or writes native editing history. Set `DORA_TEST_CHROME` for a nonstandard
+Chrome path. Its disposable workspace is restored and removed on completion.
+
 Targeted deletion cases are `test-agent-session-delete`,
 `test-agent-session-delete-running`, `test-agent-session-delete-artifacts`, and
 `test-agent-session-delete-waiting`. They verify idle/last-session deletion,

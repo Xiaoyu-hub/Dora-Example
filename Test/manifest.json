@@ -2323,6 +2323,18 @@
     {
       "source": "Tools/dora-dora/scripts/test-ide-project-chat.mjs",
       "path": "Test/WebIDE/test-ide-project-chat.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-project-groups.mjs",
+      "path": "Test/WebIDE/test-agent-project-groups.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-project-discovery.mjs",
+      "path": "Test/WebIDE/test-agent-project-discovery.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-agent-project-groups-browser.mjs",
+      "path": "Test/WebIDE/test-agent-project-groups-browser.mjs"
     }
   ]
 }
