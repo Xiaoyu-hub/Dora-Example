@@ -149,6 +149,8 @@
     "test-agent-session-delete",
     "test-agent-session-delete-running",
     "test-agent-session-delete-artifacts",
-    "test-agent-session-delete-waiting"
+    "test-agent-session-delete-waiting",
+    "test-agent-main-status",
+    "test-agent-main-concurrency"
   ]
 }
