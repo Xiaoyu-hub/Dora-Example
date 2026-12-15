@@ -21,7 +21,7 @@ const browserStarted=Date.now();
 const browser=spawn(chrome,['--headless=new','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--no-first-run','--disable-default-apps','--disable-background-networking','--disable-sync','about:blank'],{stdio:'ignore',windowsHide:true});
 const watchdog=setTimeout(()=>{if(client&&client!==controlClient)client.socket.close();},180000);
 class Client{
- constructor(url){this.beforeUnloadDialogs=0;this.id=0;this.pending=new Map();this.socket=new WebSocket(url);this.ready=new Promise((r,j)=>{const timer=setTimeout(()=>j(Error('CDP connection timeout')),15000);this.socket.addEventListener('open',()=>{clearTimeout(timer);r();},{once:true});this.socket.addEventListener('error',e=>{clearTimeout(timer);j(e);},{once:true});});this.socket.addEventListener('message',event=>{const m=JSON.parse(event.data);if(m.method==='Page.javascriptDialogOpening'&&m.params.type==='beforeunload'){this.beforeUnloadDialogs++;void this.send('Page.handleJavaScriptDialog',{accept:true});}if(m.method==='Fetch.requestPaused'){void this.send('Fetch.fulfillRequest',{requestId:m.params.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from('{"success":true}').toString('base64')});}if(!m.id)return;const p=this.pending.get(m.id);if(!p)return;this.pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);});}
+ constructor(url){this.beforeUnloadDialogs=0;this.id=0;this.pending=new Map();this.socket=new WebSocket(url);this.ready=new Promise((r,j)=>{const timer=setTimeout(()=>j(Error('CDP connection timeout')),15000);this.socket.addEventListener('open',()=>{clearTimeout(timer);r();},{once:true});this.socket.addEventListener('error',e=>{clearTimeout(timer);j(e);},{once:true});});this.socket.addEventListener('close',()=>{for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(Error('CDP connection closed'));}this.pending.clear();});this.socket.addEventListener('message',event=>{const m=JSON.parse(event.data);if(m.method==='Page.javascriptDialogOpening'&&m.params.type==='beforeunload'){this.beforeUnloadDialogs++;void this.send('Page.handleJavaScriptDialog',{accept:true}).catch(error=>{if(this.socket.readyState===WebSocket.OPEN)throw error;});}if(m.method==='Fetch.requestPaused'){void this.send('Fetch.fulfillRequest',{requestId:m.params.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from('{"success":true}').toString('base64')}).catch(error=>{if(this.socket.readyState===WebSocket.OPEN)throw error;});}if(!m.id)return;const p=this.pending.get(m.id);if(!p)return;this.pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);});}
  async send(method,params={}){await this.ready;const id=++this.id;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{this.pending.delete(id);reject(Error('CDP timeout: '+method));},15000);this.pending.set(id,{resolve,reject,timer});this.socket.send(JSON.stringify({id,method,params}));});}
  async evaluate(expression){const r=await this.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description??r.exceptionDetails.text);return r.result.value;}
  async wait(expression){const end=Date.now()+25000;while(Date.now()<end){if(await this.evaluate(expression))return;await delay(100);}throw Error('Timed out: '+expression);}
@@ -44,9 +44,15 @@ async function controlPage(){
  const c=new Client(target.webSocketDebuggerUrl);await c.send('Page.enable');await c.send('Runtime.enable');
  const url=new URL('/logo192.png',base);await c.send('Page.navigate',{url:url.href});await c.wait('location.pathname==="/logo192.png"');return c;
 }
-async function page(url){
+async function page(url,nativeAgent=false){
  const target=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT',signal:AbortSignal.timeout(10000)})).json();
  const c=new Client(target.webSocketDebuggerUrl);await c.send('Page.enable');await c.send('Runtime.enable');
+ if(nativeAgent)await c.send('Page.addScriptToEvaluateOnNewDocument',{source:`
+  const fetchProject=window.fetch.bind(window);
+  window.fetch=async(...args)=>{const response=await fetchProject(...args);if(String(args[0]).includes('/agent/project-root'))await new Promise(r=>setTimeout(r,700));return response;};
+  let requested=false;
+  window.DoraIDERun={postMessage(message){if(message==='dora-ide-view:ready'&&!requested){requested=true;setTimeout(()=>window.dispatchEvent(new CustomEvent('dora-ide-view',{detail:'agent'})),0);}}};
+ `});
  // Isolate native history; local browser storage remains real across reload/reopen.
  await c.send('Fetch.enable',{patterns:[{urlPattern:'*/editing-info',requestStage:'Request'}]});
  await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
@@ -141,6 +147,11 @@ try{
  report.steps.push('failed native snapshot retains the ordinary warning and prior saved workspace stays recoverable');
  await click('[data-layout-toggle]');await client.wait(`${layout}==='ide'`);await reload();await client.wait(`${layout}==='ide'`);await client.wait(`${activeFile}===${JSON.stringify(file)}`);await client.wait(`${current}==='${a.id}'`);await client.wait(draftIs('Alpha private draft'));await client.wait(dirty);
  report.steps.push('IDE layout reload restores same file, selected chat and unsaved text');
+ await client.evaluate(nativeClose);await client.send('Page.navigate',{url:'about:blank'});client.socket.close();client=await page(base,true);
+ await client.wait(`${layout}==='agent'`);await client.wait(`${activeFile}===${JSON.stringify(file)}`);await client.wait(`${current}==='${a.id}'`);await client.wait(draftIs('Alpha private draft'));
+ await delay(1000);assert.equal(await client.evaluate(current),String(a.id),'native Agent request preserves restored project while project resolution is delayed');
+ report.steps.push('native startup Agent request preserves restored project, selected chat and draft through delayed project resolution');
+ await click('[data-layout-toggle]');await client.wait(`${layout}==='ide'`);
  await click('[data-layout-toggle]');await client.wait(`${layout}==='agent'`);
  releaseTask();for(let i=0;i<100;i++){if((await post('/agent/session/get',{sessionId:a2.id})).session.currentTaskStatus!=='RUNNING')break;await delay(100);}
  assert.equal((await post('/agent/session/get',{sessionId:a2.id})).session.currentTaskStatus,'DONE');
