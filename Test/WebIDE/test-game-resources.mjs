@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdir, mkdtemp, writeFile} from 'node:fs/promises';
+import {copyFile, mkdir, mkdtemp, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {openLocalBrowser} from './fixtures/native-local-browser.mjs';
 
@@ -28,15 +28,7 @@ try {
 	assert.equal((await post('/run/status', {})).running, false, 'fixture requires an idle owned engine');
 	const fixture = await mkdtemp(path.join(status.writablePath, 'issue12-resources-'));
 	const file = path.join(fixture, 'init.lua');
-	await writeFile(file, `local Dora = require("Dora")
-local node, tick = Dora.Node(), 0
-Dora.Director.entry:addChild(node)
-node:schedule(function()
-  tick = tick + 1
-  if tick % 30 == 0 then print("issue12-tick-" .. tick) end
-  return false
-end)
-`);
+	await copyFile(new URL('../Frontend/fixtures/game-resources/init.lua', import.meta.url), file);
 	const {session} = await post('/agent/session/create', {projectRoot: fixture, title: 'Game resource fixture', newSession: true});
 	assert.ok(session?.id, 'fixture conversation was created');
 	await client.send('Fetch.enable', {patterns: [{urlPattern: '*/editing-info', requestStage: 'Request'}]});

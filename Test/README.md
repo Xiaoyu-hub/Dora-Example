@@ -244,7 +244,8 @@ and the native message channel contract with a real game and service. It checks
 both work views, the resource dialog and profiler, run-scoped Exit, and ordinary
 browser Close. Screenshots go under `build/test-results/game-resources`.
 
-In each native host, run the fixture game from IDE and Agent. Open Resources,
+Copy `Frontend/fixtures/game-resources` into the host's test workspace and run
+the fixture from IDE and Agent. Open Resources,
 confirm the log and performance controls, and use Back to Game twice while
 confirming the same game keeps running. Exit once from the game and once from
 the panel. Check the launch view, current file, conversation and draft on
