@@ -14,7 +14,8 @@ function fixture(kind) {
  if(kind==='Windows')window.chrome={webview:bridge};
  if(kind==='Android')window.DoraIDERun=bridge;
  const exports={};vm.runInNewContext(code,{window,exports,crypto:{},Date,Math});
- return {run:exports.runWithNativeIDE,messages,window,exports,request:detail=>listeners.get('dora-ide-view')?.({detail})};
+ return {run:exports.runWithNativeIDE,messages,window,exports,request:detail=>listeners.get('dora-ide-view')?.({detail}),
+  runtime:detail=>listeners.get('dora-ide-runtime')?.({detail})};
 }
 for(const kind of ['macOS','Windows','Android']) {
  test(`${kind}: native work-view requests use canonical layout and acknowledge without running or reloading`,()=>{
@@ -59,3 +60,27 @@ test('out-of-order requests retain their own identities',async()=>{
  assert.equal(f.messages[2],f.messages[1].replace(':start:',':success:'));
  assert.equal(f.messages[3],f.messages[0].replace(':start:',':success:'));
 });
+
+for (const kind of ['macOS','Windows','Android']) {
+ test(`${kind}: the native game controls are scoped to the engine run`, async () => {
+  const f = fixture(kind);
+  const response = {success:true, runId:58};
+  assert.equal(await f.run(async () => response), response);
+  assert.equal(f.messages[1], f.messages[0].replace(':start:', ':success:') + ':58');
+
+  const actions = [];
+  const dispose = f.exports.listenNativeRuntime((action, runId) => actions.push([action, runId]));
+  f.runtime({action:'resources', runId:58});
+  f.runtime({action:'exit', runId:58});
+  f.runtime({action:'exit', runId:'58'});
+  f.runtime({action:'exit', runId:-1});
+  f.runtime({action:'close', runId:58});
+  assert.deepEqual(actions,[['resources',58],['exit',58]]);
+  f.exports.reportNativeRuntime('resources',58);
+  f.exports.reportNativeRuntime('ended',58);
+  assert.deepEqual(f.messages.slice(-2),['dora-ide-runtime:resources:58','dora-ide-runtime:ended:58']);
+  dispose();
+  f.runtime({action:'exit', runId:58});
+  assert.equal(actions.length, 2);
+ });
+}
