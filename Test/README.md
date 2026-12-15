@@ -234,3 +234,18 @@ Actual native controls additionally require the caller-owned built host:
 
 Keep generated workspace data and evidence for the coordinating owner's final
 cleanup. This recipe does not claim macOS or Android acceptance from Windows.
+
+## Game resources acceptance
+
+Run `xmake test-suite --suite=ui --case=test-game-resources --repo=<this checkout>`
+with the current packaged Web IDE and an idle, caller-owned Dora serving this
+engine checkout's Assets on port 8866. The test uses one isolated Chrome profile
+and the native message channel contract with a real game and service. It checks
+both work views, the resource dialog and profiler, run-scoped Exit, and ordinary
+browser Close. Screenshots go under `build/test-results/game-resources`.
+
+In each native host, run the fixture game from IDE and Agent. Open Resources,
+confirm the log and performance controls, and use Back to Game twice while
+confirming the same game keeps running. Exit once from the game and once from
+the panel. Check the launch view, current file, conversation and draft on
+return. Repeat with the other launch view and record each platform tested.

@@ -87,7 +87,8 @@
     "test-agent-workspace",
     "test-agent-local-browser",
     "test-agent-local-persistence",
-    "test-workspace-restore"
+    "test-workspace-restore",
+    "test-game-resources"
   ],
   "triggerInputs": {
     "ui.yml": [
