@@ -36,6 +36,13 @@ try {
 	const {identifier} = await client.send('Page.addScriptToEvaluateOnNewDocument', {source: `
 		window.__nativeFixtureMessages = [];
 		window.DoraIDERun = {postMessage: message => window.__nativeFixtureMessages.push(message)};
+		const fetchResource = window.fetch.bind(window);
+		window.__successfulLogReloads = 0;
+		window.fetch = async (resource, options) => {
+			const response = await fetchResource(resource, options);
+			if (response.ok && new URL(response.url).pathname === '/log/save') window.__successfulLogReloads++;
+			return response;
+		};
 	`});
 	const url = new URL('http://127.0.0.1:8866/');
 	url.searchParams.set('file', file);
@@ -52,7 +59,7 @@ try {
 			const files = `[...document.querySelectorAll('[data-agent-project-tree] [data-selection-key]')]`;
 			await client.wait(`${files}.some(e=>e.dataset.selectionKey===${JSON.stringify(file)})`);
 		}
-		await client.wait(composer);
+		await client.wait(`Boolean(${composer})`);
 		const draft = `Unsent ${origin} game draft`;
 		await client.evaluate(`(() => {
 			const field = ${composer};
@@ -77,9 +84,9 @@ try {
 
 			if (exitFrom === 'resources') {
 				await dispatch('resources', runId);
-				await client.wait(resources);
+				await client.wait(`Boolean(${resources})`);
 				await client.wait(`window.__nativeFixtureMessages.includes('dora-ide-runtime:resources:${runId}')`);
-				assert.equal(await client.evaluate(`${resources}.querySelector('[data-first-project-log-close]')`), null);
+				assert.equal(await client.evaluate(`Boolean(${resources}.querySelector('[data-first-project-log-close]'))`), false);
 				const paper = await client.evaluate(`(()=>{const p=${resources}.querySelector('.MuiDialog-paper'), b=p.getBoundingClientRect();
 					return [b.x,b.y,b.width,b.height,getComputedStyle(p).backgroundColor]})()`);
 				assert.deepEqual(paper.slice(0, 4), [0, 0, 1440, 900]);
@@ -92,8 +99,9 @@ try {
 				await dispatch('resources', runId);
 				await client.wait(`window.__nativeFixtureMessages.includes('dora-ide-runtime:resources:${runId}')`);
 				assert.equal((await post('/run/status', {})).runId, runId);
-				if (!await client.evaluate(visible('[data-log-view-performance]'))) await click('[aria-label="toggle-profiler"]');
-				await client.wait(visible('[data-log-view-performance]'));
+				const performanceVisible = `Boolean(${visible('[data-log-view-performance]')})`;
+				if (!await client.evaluate(performanceVisible)) await click('[aria-label="toggle-profiler"]');
+				await client.wait(performanceVisible);
 				const message = `issue12-command-${runId}`;
 				const command = `print("${message}")`;
 				await client.evaluate(`(() => {
@@ -103,7 +111,7 @@ try {
 				})()`);
 				await client.evaluate(`${resources}.querySelector('#commandline').form.requestSubmit()`);
 				await client.wait(`${resources}.innerText.includes(${JSON.stringify(message)})`);
-				const logSaves = `performance.getEntriesByType('resource').filter(e=>new URL(e.name).pathname==='/log/save').length`;
+				const logSaves = 'window.__successfulLogReloads';
 				const beforeReload = await client.evaluate(logSaves);
 				await client.evaluate(`[...${resources}.querySelectorAll('button')].find(b=>/^(Reload|重载|刷新)$/i.test(b.innerText.trim())).click()`);
 				await client.wait(`${logSaves} > ${beforeReload}`);
@@ -125,7 +133,7 @@ try {
 	await client.send('Page.navigate', {url: url.href});
 	await client.wait(`!window.DoraIDERun && ${activeFile} === ${JSON.stringify(file)}`);
 	await click('[data-play-control-mode="Run"]');
-	await client.wait(dialog);
+	await client.wait(`Boolean(${dialog})`);
 	const hostless = await post('/run/status', {});
 	assert.equal(hostless.running, true);
 	ownedRuns.add(hostless.runId);
