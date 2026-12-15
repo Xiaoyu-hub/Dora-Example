@@ -8,12 +8,25 @@ const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.Comm
 function fixture(kind) {
  const messages=[];
  const bridge={postMessage:message=>messages.push(message)};
- const window={};window.top=window;
+ const listeners=new Map();
+ const window={addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:name=>listeners.delete(name)};window.top=window;
  if(kind==='macOS')window.webkit={messageHandlers:{doraIDERun:bridge}};
  if(kind==='Windows')window.chrome={webview:bridge};
  if(kind==='Android')window.DoraIDERun=bridge;
  const exports={};vm.runInNewContext(code,{window,exports,crypto:{},Date,Math});
- return {run:exports.runWithNativeIDE,messages,window};
+ return {run:exports.runWithNativeIDE,messages,window,exports,request:detail=>listeners.get('dora-ide-view')?.({detail})};
+}
+for(const kind of ['macOS','Windows','Android']) {
+ test(`${kind}: native work-view requests use canonical layout and acknowledge without running or reloading`,()=>{
+  const f=fixture(kind), views=[];
+  const close=f.exports.listenNativeWorkView(view=>views.push(view));
+  assert.deepEqual(f.messages,['dora-ide-view:ready']);
+  f.request('agent');f.request('ide');f.request('warehouse');
+  assert.deepEqual(views,['agent','ide']);
+  f.exports.reportNativeWorkView('agent');
+  assert.equal(f.messages.at(-1),'dora-ide-view:agent');
+  close();f.request('ide');assert.deepEqual(views,['agent','ide']);
+ });
 }
 for(const kind of ['macOS','Windows','Android']) {
  test(`${kind}: start precedes run; only clean success requests a switch`,async()=>{

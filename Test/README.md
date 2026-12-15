@@ -210,3 +210,27 @@ Local CLI independent-conversation acceptance (Windows desktop, manual caller-ow
 - Run `test-agent-local-persistence -- --prepare`, normally close/restart the exclusively owned native engine with the same Assets, then run `test-agent-local-persistence` without `--prepare`. It verifies independent IDs and unsent inherited context after restart/source deletion, failure before provider ID, simultaneous native CLI mains, target-only child-process stop/delete, and an explicit oversized-context result.
 
 These native/browser cases use new isolated temporary Chrome profiles and genuine browser-generated same-origin API requests. They never attach to a user browser, forge origin headers, or switch the workspace directory. Set `DORA_TEST_CHROME` if Chrome is elsewhere. Windows/.NET Framework `csc.exe` is required by this test fixture only; macOS and paid provider generation are not claimed covered. Calls and browser cleanup are bounded; successful fixture directories remain available for review. Use an exclusive runtime/compile lease and preserve the reported paths until the coordinator's final cleanup.
+# Native work-view acceptance
+
+The existing `ui` cases `native-ide-run.test` and `websocket-lifecycle.test`
+cover the shared message and document/socket lifecycle boundaries through
+`xmake test-suite --suite=ui --case=<case> --repo=<this checkout>`.
+Actual native controls additionally require the caller-owned built host:
+
+1. Copy `Frontend/fixtures/native-work-view` to a uniquely named directory
+   inside the host's current writable workspace. Open `i11-native-switch.lua`,
+   make an unsaved edit, and enter an unsent conversation draft.
+2. Use the native left-edge Switch menu for IDE → Agent → IDE,
+   IDE → Repository → Agent, and Agent → Repository → IDE. Check that each
+   menu lists the other two destinations and its action enters that view.
+3. Check the same project, selected conversation, draft, unsaved text and
+   editor position after reopening. The fixture's disk bytes must remain
+   unchanged. Repository must disconnect the embedded page; reopening owns
+   one connection, and closed pages must not reconnect later.
+4. Check normal keyboard input, enabled/disabled/reloaded host behavior and
+   reachable controls at supported window sizes. On Windows, the menu stays
+   readable while pointing at its entry/options and dismisses after leaving.
+   Record physical IME and platform checks separately from bridge simulation.
+
+Keep generated workspace data and evidence for the coordinating owner's final
+cleanup. This recipe does not claim macOS or Android acceptance from Windows.

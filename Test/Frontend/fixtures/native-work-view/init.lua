@@ -1,0 +1,1 @@
+-- Disposable project for native IDE / Agent switch acceptance.
