@@ -2375,6 +2375,10 @@
     {
       "source": "Tools/dora-dora/scripts/test-workspace-restore.mjs",
       "path": "Test/WebIDE/test-workspace-restore.mjs"
+    },
+    {
+      "source": "Tools/dora-dora/scripts/test-game-resources.mjs",
+      "path": "Test/WebIDE/test-game-resources.mjs"
     }
   ]
 }
