@@ -44,9 +44,15 @@ async function controlPage(){
  const c=new Client(target.webSocketDebuggerUrl);await c.send('Page.enable');await c.send('Runtime.enable');
  const url=new URL('/logo192.png',base);await c.send('Page.navigate',{url:url.href});await c.wait('location.pathname==="/logo192.png"');return c;
 }
-async function page(url){
+async function page(url,nativeAgent=false){
  const target=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT',signal:AbortSignal.timeout(10000)})).json();
  const c=new Client(target.webSocketDebuggerUrl);await c.send('Page.enable');await c.send('Runtime.enable');
+ if(nativeAgent)await c.send('Page.addScriptToEvaluateOnNewDocument',{source:`
+  const fetchProject=window.fetch.bind(window);
+  window.fetch=async(...args)=>{const response=await fetchProject(...args);if(String(args[0]).includes('/agent/project-root'))await new Promise(r=>setTimeout(r,700));return response;};
+  let requested=false;
+  window.DoraIDERun={postMessage(message){if(message==='dora-ide-view:ready'&&!requested){requested=true;setTimeout(()=>window.dispatchEvent(new CustomEvent('dora-ide-view',{detail:'agent'})),0);}}};
+ `});
  // Isolate native history; local browser storage remains real across reload/reopen.
  await c.send('Fetch.enable',{patterns:[{urlPattern:'*/editing-info',requestStage:'Request'}]});
  await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
@@ -141,6 +147,11 @@ try{
  report.steps.push('failed native snapshot retains the ordinary warning and prior saved workspace stays recoverable');
  await click('[data-layout-toggle]');await client.wait(`${layout}==='ide'`);await reload();await client.wait(`${layout}==='ide'`);await client.wait(`${activeFile}===${JSON.stringify(file)}`);await client.wait(`${current}==='${a.id}'`);await client.wait(draftIs('Alpha private draft'));await client.wait(dirty);
  report.steps.push('IDE layout reload restores same file, selected chat and unsaved text');
+ await client.evaluate(nativeClose);await client.send('Page.navigate',{url:'about:blank'});client.socket.close();client=await page(base,true);
+ await client.wait(`${layout}==='agent'`);await client.wait(`${activeFile}===${JSON.stringify(file)}`);await client.wait(`${current}==='${a.id}'`);await client.wait(draftIs('Alpha private draft'));
+ await delay(1000);assert.equal(await client.evaluate(current),String(a.id),'native Agent request preserves restored project while project resolution is delayed');
+ report.steps.push('native startup Agent request preserves restored project, selected chat and draft through delayed project resolution');
+ await click('[data-layout-toggle]');await client.wait(`${layout}==='ide'`);
  await click('[data-layout-toggle]');await client.wait(`${layout}==='agent'`);
  releaseTask();for(let i=0;i<100;i++){if((await post('/agent/session/get',{sessionId:a2.id})).session.currentTaskStatus!=='RUNNING')break;await delay(100);}
  assert.equal((await post('/agent/session/get',{sessionId:a2.id})).session.currentTaskStatus,'DONE');
