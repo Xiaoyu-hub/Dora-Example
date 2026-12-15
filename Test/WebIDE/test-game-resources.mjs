@@ -14,6 +14,7 @@ const layout = `document.querySelector('[data-workspace-layout]')?.dataset.works
 const activeFile = `document.querySelector('[role=tab][aria-selected=true][data-file-key]')?.getAttribute('data-file-key')`;
 const dialog = visible('[data-log-view-dialog]');
 const resources = visible('[data-runtime-resources]');
+const composer = visible('[data-project-chat-pane] textarea');
 const dispatch = (action, runId) => client.evaluate(`window.dispatchEvent(new CustomEvent('dora-ide-runtime',{detail:${JSON.stringify({action,runId})}}))`);
 async function click(selector) {
 	await client.wait(`${visible(selector)} && !${visible(selector)}.disabled`);
@@ -36,6 +37,8 @@ node:schedule(function()
   return false
 end)
 `);
+	const {session} = await post('/agent/session/create', {projectRoot: fixture, title: 'Game resource fixture', newSession: true});
+	assert.ok(session?.id, 'fixture conversation was created');
 	await client.send('Fetch.enable', {patterns: [{urlPattern: '*/editing-info', requestStage: 'Request'}]});
 	await client.send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
 	const {identifier} = await client.send('Page.addScriptToEvaluateOnNewDocument', {source: `
@@ -50,6 +53,21 @@ end)
 	for (const origin of ['ide', 'agent']) {
 		if (await client.evaluate(layout) !== origin) await click('[data-layout-toggle]');
 		await client.wait(`${layout} === '${origin}'`);
+		if (origin === 'agent') {
+			const projectNodes = `[...document.querySelectorAll('nav [role=tree] [data-project-root]')]`;
+			await client.wait(`${projectNodes}.some(e=>e.dataset.projectRoot===${JSON.stringify(fixture)})`);
+			await click(`nav [role=tree] [data-session-id="${session.id}"]`);
+			const files = `[...document.querySelectorAll('[data-agent-project-tree] [data-selection-key]')]`;
+			await client.wait(`${files}.some(e=>e.dataset.selectionKey===${JSON.stringify(file)})`);
+		}
+		await client.wait(composer);
+		const draft = `Unsent ${origin} game draft`;
+		await client.evaluate(`(() => {
+			const field = ${composer};
+			Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,${JSON.stringify(draft)});
+			field.dispatchEvent(new Event('input',{bubbles:true}));
+		})()`);
+		await client.wait(`${composer}?.value===${JSON.stringify(draft)}`);
 		for (const exitFrom of ['game', 'resources']) {
 			await client.evaluate('window.__nativeFixtureMessages.length=0');
 			await click('[data-play-control-mode="Run"]');
@@ -92,6 +110,7 @@ end)
 			assert.equal(await client.evaluate(layout), origin);
 			assert.equal(await client.evaluate(activeFile), file);
 			assert.equal(await client.evaluate(`Boolean(${resources})`), false);
+			await client.wait(`${composer}?.value===${JSON.stringify(draft)}`);
 		}
 	}
 
