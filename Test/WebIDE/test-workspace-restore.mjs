@@ -21,7 +21,7 @@ const browserStarted=Date.now();
 const browser=spawn(chrome,['--headless=new','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--no-first-run','--disable-default-apps','--disable-background-networking','--disable-sync','about:blank'],{stdio:'ignore',windowsHide:true});
 const watchdog=setTimeout(()=>{if(client&&client!==controlClient)client.socket.close();},180000);
 class Client{
- constructor(url){this.id=0;this.pending=new Map();this.socket=new WebSocket(url);this.ready=new Promise((r,j)=>{const timer=setTimeout(()=>j(Error('CDP connection timeout')),15000);this.socket.addEventListener('open',()=>{clearTimeout(timer);r();},{once:true});this.socket.addEventListener('error',e=>{clearTimeout(timer);j(e);},{once:true});});this.socket.addEventListener('message',event=>{const m=JSON.parse(event.data);if(m.method==='Page.javascriptDialogOpening'&&m.params.type==='beforeunload'){void this.send('Page.handleJavaScriptDialog',{accept:true});}if(m.method==='Fetch.requestPaused'){void this.send('Fetch.fulfillRequest',{requestId:m.params.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from('{"success":true}').toString('base64')});}if(!m.id)return;const p=this.pending.get(m.id);if(!p)return;this.pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);});}
+ constructor(url){this.beforeUnloadDialogs=0;this.id=0;this.pending=new Map();this.socket=new WebSocket(url);this.ready=new Promise((r,j)=>{const timer=setTimeout(()=>j(Error('CDP connection timeout')),15000);this.socket.addEventListener('open',()=>{clearTimeout(timer);r();},{once:true});this.socket.addEventListener('error',e=>{clearTimeout(timer);j(e);},{once:true});});this.socket.addEventListener('message',event=>{const m=JSON.parse(event.data);if(m.method==='Page.javascriptDialogOpening'&&m.params.type==='beforeunload'){this.beforeUnloadDialogs++;void this.send('Page.handleJavaScriptDialog',{accept:true});}if(m.method==='Fetch.requestPaused'){void this.send('Fetch.fulfillRequest',{requestId:m.params.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from('{"success":true}').toString('base64')});}if(!m.id)return;const p=this.pending.get(m.id);if(!p)return;this.pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);});}
  async send(method,params={}){await this.ready;const id=++this.id;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{this.pending.delete(id);reject(Error('CDP timeout: '+method));},15000);this.pending.set(id,{resolve,reject,timer});this.socket.send(JSON.stringify({id,method,params}));});}
  async evaluate(expression){const r=await this.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description??r.exceptionDetails.text);return r.result.value;}
  async wait(expression){const end=Date.now()+25000;while(Date.now()<end){if(await this.evaluate(expression))return;await delay(100);}throw Error('Timed out: '+expression);}
@@ -101,6 +101,7 @@ try{
  // Remove explicit URL-open command so this reload exercises workspace restoration.
  await client.evaluate(`history.replaceState(null,'',${JSON.stringify(base)})`);
  await reload();await client.wait(`${layout}==='agent'`);await client.wait(`${activeFile}===${JSON.stringify(file)}`);await client.wait(`${current}==='${a.id}'`);await client.wait(draftIs('Alpha private draft'));
+ assert.ok(client.beforeUnloadDialogs>0,'ordinary dirty-page reload retains its unsaved warning');
  assert.equal((await post('/agent/session/get',{sessionId:a2.id})).session.currentTaskStatus,'RUNNING','reload does not stop background task');
  await client.wait(dirty);
  await client.wait(`document.querySelector('[data-ide-file-pane] .monaco-editor')?.checkVisibility()`);
@@ -109,12 +110,35 @@ try{
  report.steps.push('restored viewport shows line100 and the rendered cursor returns to its exact saved position');
  report.steps.push('reload restores layout, current dirty file, selected older chat and draft');
  await select(B,b.id);await client.wait(draftIs('Beta private draft'));await select(A,a.id);
- await client.send('Page.navigate',{url:'about:blank'});client.socket.close();client=await page(base);
+ // Replay the native host's existing close protocol at the real document boundary.
+ // Trusted input activates Chromium's actual beforeunload dialog handling.
+ const activateEditor=async()=>{
+  const p=await client.evaluate(`(()=>{const r=document.querySelector('[data-ide-file-pane] .monaco-editor').getBoundingClientRect();return{x:r.x+65,y:r.y+12}})()`);
+  await client.send('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});
+  await client.send('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});
+ };
+ const nativeClose="window.dispatchEvent(new Event('dora-workspace-flush'));window.__doraIDEClosed=true;window.dispatchEvent(new Event('dora-ide-close'))";
+ await activateEditor();const ordinaryDialogs=client.beforeUnloadDialogs;
+ await client.evaluate(nativeClose);
+ await client.send('Page.navigate',{url:'about:blank'});
+ assert.equal(client.beforeUnloadDialogs,ordinaryDialogs,'successful native snapshot must unload without a hidden unsaved dialog');
+ report.steps.push('intentional native close flushes dirty content and unloads without a blocking beforeunload dialog');
+ client.socket.close();client=await page(base);
  await client.wait(`${layout}==='agent'`);await client.wait(`${activeFile}===${JSON.stringify(file)}`);await client.wait(`${current}==='${a.id}'`);await client.wait(draftIs('Alpha private draft'));await client.wait(dirty);
  report.steps.push('unload and reopen same profile restores workspace without duplicate chats or submitting drafts');
  assert.equal((await post('/agent/session/list',{projectRoot:A})).sessions.length,2);
  assert.equal((await post('/agent/session/get',{sessionId:a2.id})).session.currentTaskStatus,'RUNNING','unload/reopen does not stop background task');
  for(const s of[a,b])assert.equal((await post('/agent/session/get',{sessionId:s.id})).messages.length,0,'draft never auto-submitted');
+ await client.wait(`document.querySelector('[data-ide-file-pane] .monaco-editor')?.checkVisibility()`);
+ await activateEditor();
+ // Storage is an external browser boundary: simulate a full/unavailable store.
+ await client.evaluate("Storage.prototype.setItem=function(){throw new DOMException('fixture quota','QuotaExceededError')}");
+ await client.evaluate(nativeClose);const failedSnapshotDialogs=client.beforeUnloadDialogs;
+ await client.send('Page.navigate',{url:'about:blank'});
+ assert.equal(client.beforeUnloadDialogs,failedSnapshotDialogs+1,'failed native snapshot retains the unsaved warning');
+ client.socket.close();client=await page(base);
+ await client.wait(`${layout}==='agent'`);await client.wait(`${current}==='${a.id}'`);await client.wait(draftIs('Alpha private draft'));await client.wait(dirty);
+ report.steps.push('failed native snapshot retains the ordinary warning and prior saved workspace stays recoverable');
  await click('[data-layout-toggle]');await client.wait(`${layout}==='ide'`);await reload();await client.wait(`${layout}==='ide'`);await client.wait(`${activeFile}===${JSON.stringify(file)}`);await client.wait(`${current}==='${a.id}'`);await client.wait(draftIs('Alpha private draft'));await client.wait(dirty);
  report.steps.push('IDE layout reload restores same file, selected chat and unsaved text');
  await click('[data-layout-toggle]');await client.wait(`${layout}==='agent'`);
