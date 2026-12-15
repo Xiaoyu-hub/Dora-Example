@@ -62,7 +62,7 @@ const activeFile=`document.querySelector('[role=tab][aria-selected=true][data-fi
 const layout=`document.querySelector('[data-workspace-layout]')?.dataset.workspaceLayout`;
 async function reload(){await client.evaluate('window.__restoreReloadMarker=true');await client.send('Page.reload');await client.wait('window.__restoreReloadMarker!==true');await client.wait('document.querySelector("[data-layout-toggle]")!==null');}
 async function click(selector){await client.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);}
-async function select(root,id){await client.wait(`[...document.querySelectorAll('nav [data-project-root]')].some(e=>e.dataset.projectRoot===${JSON.stringify(root)})`);await client.evaluate(`(()=>{const g=[...document.querySelectorAll('nav [data-project-root]')].find(e=>e.dataset.projectRoot===${JSON.stringify(root)});[...g.querySelectorAll('[role=button]')].find(e=>e.textContent.includes('#${id} ')).click()})()`);await client.wait(`${current}==='${id}'`);}
+async function select(root,id){await client.wait(`[...document.querySelectorAll('nav [data-project-root]')].some(e=>e.dataset.projectRoot===${JSON.stringify(root)})`);await click(`nav [data-session-id="${id}"]`);await client.wait(`${current}==='${id}'`);}
 async function draft(value){await client.evaluate(`(()=>{const e=[...document.querySelectorAll('[data-project-chat-pane] textarea')].find(e=>e.checkVisibility());Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}));})()`);}
 const draftIs=value=>`[...document.querySelectorAll('[data-project-chat-pane] textarea')].some(e=>e.checkVisibility()&&e.value===${JSON.stringify(value)})`;
 try{
