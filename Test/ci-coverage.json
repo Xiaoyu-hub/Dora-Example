@@ -58,7 +58,8 @@
     "test_native_run_transition",
     "test_xmake_native_tasks",
     "test-ime-input",
-    "test_project_links"
+    "test_project_links",
+    "test-agent-local-new"
   ],
   "manualCases": [
     "emoji-label",
@@ -77,7 +78,17 @@
     "test-agent-input-browser",
     "test_content_read",
     "test_agent_binary_metadata",
-    "test_base_color_pbr"
+    "test_base_color_pbr",
+    "test-agent-session-fork",
+    "test-agent-session-fork-running",
+    "test-agent-session-fork-browser",
+    "test-agent-session-fork-persistence",
+    "test-agent-local-continuation",
+    "test-agent-workspace",
+    "test-agent-local-browser",
+    "test-agent-local-persistence",
+    "test-workspace-restore",
+    "test-game-resources"
   ],
   "triggerInputs": {
     "ui.yml": [

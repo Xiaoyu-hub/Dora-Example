@@ -66,7 +66,8 @@
     "test-monaco-runtime-lifecycle",
     "test-tour-target-runtime",
     "test-tic80-runtime-lifecycle",
-    "test-ime-input"
+    "test-ime-input",
+    "test-workspace-sessions"
   ],
   "studio": [
     "agent-teal-source.test",
@@ -119,7 +120,8 @@
     "test-editor-debounce",
     "test-web-runtime-preparation",
     "test-tic80-runtime-lifecycle",
-    "test-ime-input"
+    "test-ime-input",
+    "test-agent-local-new"
   ],
   "native-agent": [
     "test_agent_command_content",
@@ -140,5 +142,29 @@
   "godot-projects": [
     "godot-project-delivery",
     "godot-player-contract"
+  ],
+  "agent-main-sessions": [
+    "test-agent-main-sessions",
+    "test-agent-main-plans",
+    "test-agent-main-questionnaires",
+    "test-agent-main-conversation",
+    "test-agent-session-delete",
+    "test-agent-session-delete-running",
+    "test-agent-session-delete-artifacts",
+    "test-agent-session-delete-waiting",
+    "test-agent-main-status",
+    "test-agent-main-concurrency",
+    "test-ide-project-chat",
+    "test-agent-project-groups",
+    "test-agent-project-discovery",
+    "test-agent-project-groups-browser",
+    "test-agent-session-fork",
+    "test-agent-session-fork-running",
+    "test-agent-session-fork-browser",
+    "test-agent-local-continuation",
+    "test-agent-workspace",
+    "test-agent-local-browser",
+    "test-agent-local-persistence",
+    "test-workspace-restore"
   ]
 }
