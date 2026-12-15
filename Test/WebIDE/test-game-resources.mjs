@@ -71,7 +71,9 @@ try {
 			ownedRuns.add(runId);
 			assert.equal((await client.evaluate(success)).split(':').at(-1), String(runId));
 			assert.equal((await post('/stop', {runId: runId + 1})).success, false);
-			assert.equal((await post('/run/status', {})).runId, runId);
+			const afterStaleExit = await post('/run/status', {});
+			assert.equal(afterStaleExit.runId, runId);
+			assert.equal(afterStaleExit.running, true);
 
 			if (exitFrom === 'resources') {
 				await dispatch('resources', runId);
@@ -90,9 +92,21 @@ try {
 				await dispatch('resources', runId);
 				await client.wait(`window.__nativeFixtureMessages.includes('dora-ide-runtime:resources:${runId}')`);
 				assert.equal((await post('/run/status', {})).runId, runId);
-				await click('[aria-label="toggle-profiler"]');
+				if (!await client.evaluate(visible('[data-log-view-performance]'))) await click('[aria-label="toggle-profiler"]');
 				await client.wait(visible('[data-log-view-performance]'));
-				assert.ok(await client.evaluate(`Boolean(${resources}.querySelector('#commandline'))`));
+				const message = `issue12-command-${runId}`;
+				const command = `print("${message}")`;
+				await client.evaluate(`(() => {
+					const input = ${resources}.querySelector('#commandline');
+					Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(command)});
+					input.dispatchEvent(new Event('input',{bubbles:true}));
+				})()`);
+				await client.evaluate(`${resources}.querySelector('#commandline').form.requestSubmit()`);
+				await client.wait(`${resources}.innerText.includes(${JSON.stringify(message)})`);
+				const logSaves = `performance.getEntriesByType('resource').filter(e=>new URL(e.name).pathname==='/log/save').length`;
+				const beforeReload = await client.evaluate(logSaves);
+				await client.evaluate(`[...${resources}.querySelectorAll('button')].find(b=>/^(Reload|重载|刷新)$/i.test(b.innerText.trim())).click()`);
+				await client.wait(`${logSaves} > ${beforeReload}`);
 				const screenshot = await client.send('Page.captureScreenshot', {format: 'png'});
 				await writeFile(path.join(output, `${origin}-resources.png`), Buffer.from(screenshot.data, 'base64'));
 			}
