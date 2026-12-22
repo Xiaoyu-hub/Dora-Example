@@ -4,6 +4,20 @@ Run these tests through the engine checkout's `xmake test-suite` command. Set
 `DORA_TEST_REPO` to this checkout while developing; CI fetches the latest published
 default branch once per job and executes a revision snapshot.
 
+## Web IDE V2 game preview (manual)
+
+Start an isolated local Dora engine serving Web IDE V2 with a complete Web
+Player and working WebSocket connection. Set `DORA_PREVIEW_URL` to its IDE
+URL and `DORA_PREVIEW_ROOT` to the absolute path of that engine's writable
+project directory. The test creates and removes a temporary project there.
+
+Install Playwright with `pnpm --dir Test/DoraStudio install --frozen-lockfile`
+and `pnpm --dir Test/DoraStudio exec playwright install chromium` from this
+checkout, or set `STUDIO_PLAYWRIGHT_MODULE` to an existing Playwright module
+path and `DORA_BROWSER_CHANNEL` to an installed channel such as `msedge`.
+From Dora-SSR run
+`xmake test-suite --repo=/absolute/path/to/Dora-Example --case=test-game-preview`.
+
 `manifest.json` maps each test to its original source location, so relocated
 programs can read current engine code and resolve production JS modules.
 `suites.json` assigns runnable cases to suites. `ci-coverage.json` records the
