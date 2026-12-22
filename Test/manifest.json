@@ -327,6 +327,10 @@
       "path": "Test/WebIDE/test-agent-vision-contract.mjs"
     },
     {
+      "source": "Tools/dora-dora/scripts/test-webide-navigation.mjs",
+      "path": "Test/WebIDE/test-webide-navigation.mjs"
+    },
+    {
       "source": "Tools/dora-dora/scripts/test-game-preview.mjs",
       "path": "Test/WebIDE/test-game-preview.mjs"
     },

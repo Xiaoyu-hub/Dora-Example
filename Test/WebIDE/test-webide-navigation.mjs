@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+
+const {DORA_PREVIEW_URL, DORA_PREVIEW_ROOT, STUDIO_PLAYWRIGHT_MODULE, DORA_BROWSER_CHANNEL} = process.env;
+assert(DORA_PREVIEW_ROOT && DORA_PREVIEW_URL, 'Set DORA_PREVIEW_ROOT and DORA_PREVIEW_URL for an isolated engine');
+const {chromium} = createRequire(new URL('../DoraStudio/package.json', import.meta.url))(STUDIO_PLAYWRIGHT_MODULE || 'playwright');
+const project = fs.mkdtempSync(path.join(DORA_PREVIEW_ROOT, 'Navigation-'));
+const name = path.basename(project);
+let browser;
+try {
+  fs.writeFileSync(path.join(project, 'init.lua'), 'print("navigation")\n');
+  browser = await chromium.launch({channel: DORA_BROWSER_CHANNEL});
+  const page = await browser.newPage({locale: 'zh-CN', viewport: {width: 1280, height: 720}});
+  await page.goto(DORA_PREVIEW_URL, {waitUntil: 'domcontentloaded'});
+  const text = value => page.getByText(value, {exact: true});
+  const nav = page.getByRole('navigation');
+  const tile = page.locator('.project-tile').filter({has: text(name)});
+  await tile.waitFor();
+  await page.getByTitle(path.resolve(DORA_PREVIEW_ROOT), {exact: true}).waitFor();
+  await text('浏览器访问').click();
+  const code = page.locator('.MuiPopover-root code');
+  await code.waitFor();
+  assert.equal(await code.innerText(), '••••••');
+  await text('显示').click();
+  await text('隐藏').waitFor();
+  assert(/^\d{6}$/.test(await code.innerText()), 'Expected a six-digit local code');
+  await text('隐藏').click();
+  assert.equal(await code.innerText(), '••••••');
+  await page.keyboard.press('Escape');
+  await code.waitFor({state: 'detached'});
+
+  await nav.getByText('设置').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('关于', {exact: true}).click();
+  await dialog.getByText('MIT License', {exact: true}).first().waitFor();
+  await dialog.getByText('关闭', {exact: true}).click();
+  await dialog.waitFor({state: 'hidden'});
+  await nav.getByText('社区').click();
+  await page.locator('article').first().waitFor({timeout: 90000});
+  assert.equal(await nav.locator('[aria-current=page]').innerText(), '社区');
+  await text('小游戏').click();
+  await page.locator('article img').first().evaluate(img => img.decode());
+  await nav.getByText('工具').click();
+  await text('BlocklyCoder').waitFor();
+  assert.equal(await nav.locator('[aria-current=page]').innerText(), '工具');
+  assert.equal(await text('ResourceDownloader').count(), 0);
+  await nav.getByText('项目').click();
+  await tile.getByText(name, {exact: true}).click();
+  await text('了解这个项目').first().waitFor();
+  assert.equal(await page.locator('.ide-status').count(), 0);
+  await page.getByTitle('返回项目首页').click();
+  const resume = page.locator('.home-resume');
+  await resume.getByText(name, {exact: true}).waitFor();
+  const cover = await tile.locator('img').evaluate(img => img.src);
+  assert((await resume.evaluate(el => getComputedStyle(el).backgroundImage)).includes(cover));
+  console.log('Passed browser access, licenses, community, tools, project session and resume cover');
+} finally {
+  await browser?.close();
+  fs.rmSync(project, {recursive: true, force: true});
+}
