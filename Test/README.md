@@ -4,6 +4,42 @@ Run these tests through the engine checkout's `xmake test-suite` command. Set
 `DORA_TEST_REPO` to this checkout while developing; CI fetches the latest published
 default branch once per job and executes a revision snapshot.
 
+## Web IDE V2 live-engine checks (opt-in)
+
+Start an isolated local Dora engine serving Web IDE V2 with a complete Web
+Player and working WebSocket connection. Set `DORA_PREVIEW_URL` to its IDE
+URL and `DORA_PREVIEW_ROOT` to the absolute path of that engine's writable
+project directory. The test creates and removes a temporary project there.
+
+Install Playwright with `pnpm --dir Test/DoraStudio install --frozen-lockfile`
+and `pnpm --dir Test/DoraStudio exec playwright install chromium` from this
+checkout, or set `STUDIO_PLAYWRIGHT_MODULE` to an existing Playwright module
+path and `DORA_BROWSER_CHANNEL` to an installed channel such as `msedge`.
+From Dora-SSR run
+`xmake test-suite --repo=/absolute/path/to/Dora-Example --case=test-game-preview`.
+
+Use `--case=test-webide-navigation` with the same environment to check the
+dashboard, local pairing UI, licenses, community, tools, Dora session and cover.
+Use a local connection with the packaged LICENSES, Doc directory and tools.
+The community case needs the real catalog or a populated cache. Neither case
+needs a paid model. Use a disposable engine profile since it stores recent tabs.
+
+### Desktop acceptance
+
+1. Start the packaged application on port 8866. Check that the embedded IDE
+   opens the project dashboard and neither vertical MENU nor IDE handle appears.
+2. Launch BlocklyCoder, TexturePacker and YarnTester from Tools. Focus a
+   control inside each native panel, especially the texture filter input.
+   Click Back to tools without using a shortcut. Verify the button remains
+   accessible and the original tools list is active after every return.
+   Open Repository Importer from Tools and click Done without entering a URL.
+   Check the tools list returns instead of the connected idle screen.
+3. Cancel the external folder picker and verify the path stays unchanged.
+   Select a disposable external project, verify reconnection and its file tree,
+   then switch back. Fail on process exit or a persistent reconnect overlay.
+4. Restart and check the handles again. Check the log for missing LICENSES
+   or Doc files. Browser-only tests cannot exercise these native transitions.
+
 `manifest.json` maps each test to its original source location, so relocated
 programs can read current engine code and resolve production JS modules.
 `suites.json` assigns runnable cases to suites. `ci-coverage.json` records the

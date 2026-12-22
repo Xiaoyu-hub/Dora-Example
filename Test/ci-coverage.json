@@ -61,6 +61,8 @@
     "test_project_links"
   ],
   "manualCases": [
+    "test-game-preview",
+    "test-webide-navigation",
     "emoji-label",
     "test_android_resume",
     "test_agent_command_content",
